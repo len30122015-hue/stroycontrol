@@ -1,0 +1,137 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Профиль — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 space-y-6">
+    <section class="card bg-base-100 shadow">
+        <div class="card-body flex flex-col md:flex-row gap-4 items-center">
+            <div class="avatar">
+                <div class="w-20 rounded-full bg-base-300 overflow-hidden flex items-center justify-center">
+                    {% if user.avatar %}
+                        <img src="{{ user.avatar.url }}" alt="">
+                    {% else %}
+                        <span class="text-2xl font-bold leading-[5rem] text-center block">{{ initials }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="flex-1 w-full">
+                <h1 class="text-2xl font-bold">{{ user.display_name }}</h1>
+                <p class="opacity-70">{{ user.get_role_display }}</p>
+                <p class="text-4xl font-bold mt-2">{{ profile.level }}</p>
+                <p>{{ level_name }}</p>
+                <progress class="progress progress-success w-full mt-2" value="{{ progress }}" max="100"></progress>
+                <p class="text-sm">XP: {{ profile.experience_points }} / {{ next_xp }}</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+        <article class="card bg-base-100 shadow"><div class="card-body"><p class="text-3xl font-bold">{{ profile.completed_tasks }}</p><p>Выполнено задач</p></div></article>
+        <article class="card bg-base-100 shadow"><div class="card-body"><p class="text-3xl font-bold">{{ profile.on_time_tasks }}</p><p>Выполнено в срок</p></div></article>
+        <article class="card bg-base-100 shadow"><div class="card-body"><p class="text-3xl font-bold">{{ profile.reports_submitted }}</p><p>Сдано отчётов</p></div></article>
+        <article class="card bg-base-100 shadow"><div class="card-body"><p class="text-3xl font-bold">{{ profile.defects_fixed }}</p><p>Исправлено дефектов</p></div></article>
+        <article class="card bg-base-100 shadow"><div class="card-body"><p class="text-3xl font-bold">{{ profile.streak_days }}</p><p>Серия дней</p></div></article>
+        <article class="card bg-base-100 shadow"><div class="card-body"><p class="text-3xl font-bold">{{ profile.rating|floatformat:1 }}</p><p>Рейтинг</p></div></article>
+    </section>
+
+    <section>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-xl font-semibold">Достижения ({{ owned_count }} из {{ badge_total }})</h2>
+            <button type="button" id="check-badges" class="btn btn-sm btn-primary">Проверить достижения</button>
+        </div>
+        <p id="badge-result" class="text-sm mb-2"></p>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {% for card in cards %}
+                <article class="card bg-base-100 shadow relative {% if not card.owned %}opacity-50 grayscale{% endif %}"
+                         {% if not card.owned %}title="{{ card.badge.requirement }}"{% endif %}>
+                    <div class="card-body items-center text-center">
+                        {% if not card.owned %}
+                            <span class="absolute top-2 right-2" title="{{ card.badge.requirement }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>
+                            </span>
+                        {% endif %}
+                        {% include 'gamification/_icon.html' with icon=card.badge.icon %}
+                        <h3 class="font-semibold">{{ card.badge.name }}</h3>
+                        <p class="text-sm">{{ card.badge.description }}</p>
+                        {% if card.owned and card.awarded_at %}
+                            <p class="text-xs opacity-70">{{ card.awarded_at|date:'d.m.Y' }}</p>
+                        {% endif %}
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    </section>
+
+    {% if commendations %}
+        <section>
+            <h2 class="text-xl font-semibold mb-3">Поощрения</h2>
+            <div class="overflow-x-auto bg-base-100 rounded-xl shadow">
+                <table class="table">
+                    <thead><tr><th>Дата</th><th>За что</th><th>Опыт</th><th>От кого</th></tr></thead>
+                    <tbody>
+                        {% for item in commendations %}
+                            <tr>
+                                <td>{{ item.created_at|date:'d.m.Y' }}</td>
+                                <td>{{ item.title }}</td>
+                                <td class="text-success">+{{ item.xp }}</td>
+                                <td>{{ item.given_by.display_name|default:'—' }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% endif %}
+
+    <section>
+        <h2 class="text-xl font-semibold mb-3">Опыт</h2>
+        <div class="overflow-x-auto bg-base-100 rounded-xl shadow">
+            <table class="table">
+                <thead><tr><th>Дата</th><th>Сумма</th><th>Причина</th></tr></thead>
+                <tbody>
+                    {% for row in page_obj %}
+                        <tr>
+                            <td>{{ row.created_at|date:'d.m.Y H:i' }}</td>
+                            <td class="{% if row.amount < 0 %}text-error{% else %}text-success{% endif %}">
+                                {% if row.amount > 0 %}+{% endif %}{{ row.amount }}
+                            </td>
+                            <td>{{ row.reason }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="3" class="opacity-60">Начислений пока нет</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page_obj.paginator.num_pages > 1 %}
+            <div class="join mt-3">
+                {% if page_obj.has_previous %}<a class="join-item btn btn-sm" href="?page={{ page_obj.previous_page_number }}">Назад</a>{% endif %}
+                <span class="join-item btn btn-sm btn-disabled">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}<a class="join-item btn btn-sm" href="?page={{ page_obj.next_page_number }}">Дальше</a>{% endif %}
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('check-badges').addEventListener('click', function () {
+    const token = document.querySelector('[name=csrfmiddlewaretoken]');
+    fetch('{% url "gamification:check_badges" %}', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': token ? token.value : '', 'Accept': 'application/json' },
+        credentials: 'same-origin',
+    }).then(function (response) { return response.json(); }).then(function (data) {
+        const box = document.getElementById('badge-result');
+        if (data.badges && data.badges.length) {
+            box.textContent = 'Новые достижения: ' + data.badges.map(function (item) { return item.name; }).join(', ');
+            window.setTimeout(function () { window.location.reload(); }, 700);
+        } else {
+            box.textContent = 'Новых достижений нет';
+        }
+    });
+});
+</script>
+{% endblock %}
