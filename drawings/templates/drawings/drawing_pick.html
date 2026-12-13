@@ -1,0 +1,16 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Чертежи — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 max-w-xl">
+    <h1 class="text-3xl font-bold mb-4">Выберите объект</h1>
+    <ul class="space-y-2">
+        {% for project in projects %}
+            <li><a class="btn btn-block justify-start" href="{% url 'drawings:list' project.pk %}">{{ project.name }}</a></li>
+        {% empty %}
+            <li class="opacity-60">Нет доступных объектов</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}

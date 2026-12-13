@@ -1,0 +1,26 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Загрузить чертёж — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 max-w-xl mx-auto">
+    <h1 class="text-3xl font-bold mb-1">Загрузить чертёж</h1>
+    <p class="opacity-70 mb-4">{{ project.name }}</p>
+    <form method="post" enctype="multipart/form-data" class="card bg-base-100 shadow">
+        <div class="card-body space-y-3">
+            {% csrf_token %}
+            {% for field in form %}
+                <label class="form-control">
+                    <span class="label-text">{{ field.label }}</span>
+                    {{ field }}
+                    {% if field.errors %}<span class="text-error text-sm">{{ field.errors|join:', ' }}</span>{% endif %}
+                </label>
+            {% endfor %}
+            <div class="flex gap-2">
+                <a href="{% url 'drawings:list' project.pk %}" class="btn btn-ghost">Отмена</a>
+                <button type="submit" class="btn btn-primary">Загрузить</button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

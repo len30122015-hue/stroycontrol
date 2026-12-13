@@ -1,0 +1,131 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ drawing.title }} — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 space-y-4">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+            <h1 class="text-3xl font-bold">{{ drawing.title }}</h1>
+            <p class="text-sm opacity-70 mt-1">
+                Версия {{ drawing.version }}, {{ drawing.get_status_display }},
+                {{ drawing.revision_date|date:'d.m.Y' }}, {{ drawing.uploaded_by.display_name|default:'—' }}
+            </p>
+        </div>
+        <div class="flex gap-2">
+            <a class="btn btn-sm" href="{{ drawing.file.url }}" download>Скачать</a>
+            <a class="btn btn-sm btn-ghost" href="{% url 'drawings:list' drawing.project_id %}">Назад к списку</a>
+        </div>
+    </div>
+
+    <div class="flex flex-col xl:flex-row gap-4 items-start">
+        <div class="flex-1 min-w-0 w-full space-y-4">
+            <div id="drawing-viewer" class="relative bg-base-100 rounded-xl shadow overflow-hidden min-h-80"
+                 data-marks-url="{% url 'drawings:marks' drawing.pk %}"
+                 data-file-url="{{ drawing.file.url }}"
+                 data-is-pdf="{% if drawing.is_pdf %}1{% else %}0{% endif %}">
+                <div id="drawing-canvas-wrap" class="relative">
+                    {% if drawing.is_pdf %}
+                        <canvas id="pdf-canvas" class="max-w-full"></canvas>
+                    {% elif drawing.is_image %}
+                        <img id="drawing-image" src="{{ drawing.file.url }}" alt="{{ drawing.title }}"
+                             class="w-full transition duration-300 hover:scale-150 origin-top-left">
+                    {% else %}
+                        <p class="p-6">Файл этого типа открывается скачиванием.</p>
+                    {% endif %}
+                    <div id="drawing-marks" class="absolute inset-0"></div>
+                </div>
+                <div id="mark-popup" class="hidden absolute z-20 bg-base-100 shadow-xl rounded-lg p-3 text-sm max-w-xs"></div>
+            </div>
+            {% if drawing.is_pdf %}
+                <div class="flex gap-2 no-print">
+                    <button type="button" id="pdf-prev" class="btn btn-sm">Предыдущая</button>
+                    <button type="button" id="pdf-next" class="btn btn-sm">Следующая</button>
+                    <button type="button" id="pdf-out" class="btn btn-sm">−</button>
+                    <button type="button" id="pdf-in" class="btn btn-sm">+</button>
+                    <span id="pdf-page" class="text-sm self-center"></span>
+                </div>
+            {% endif %}
+            {% if can_mark %}
+                <button type="button" id="mark-mode" class="btn btn-sm btn-outline">Поставить отметку</button>
+            {% endif %}
+
+            <section class="card bg-base-100 shadow">
+                <div class="card-body">
+                    <h2 class="font-semibold">Оценить чертёж</h2>
+                    {% if average %}
+                        <p>Средняя оценка: {{ average|floatformat:1 }}/5 ({{ review_count }} оценок)</p>
+                    {% else %}
+                        <p class="opacity-60">Оценок пока нет</p>
+                    {% endif %}
+                    {% if not already_reviewed %}
+                        <form method="post" action="{% url 'drawings:review' drawing.pk %}" id="review-form" class="space-y-3 mt-2">
+                            {% csrf_token %}
+                            {{ review_form.quality_rating }}
+                            {{ review_form.clarity_rating }}
+                            <div>
+                                <p class="text-sm mb-1">Качество чертежа</p>
+                                <div class="star-row" data-target="id_review-quality_rating"></div>
+                            </div>
+                            <div>
+                                <p class="text-sm mb-1">Понятность для рабочих</p>
+                                <div class="star-row" data-target="id_review-clarity_rating"></div>
+                            </div>
+                            {{ review_form.comment }}
+                            <label class="flex items-center gap-2">{{ review_form.has_issues }} Есть критические проблемы</label>
+                            <button type="submit" class="btn btn-primary btn-sm">Отправить оценку</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </section>
+        </div>
+
+        <aside class="w-full xl:w-[300px] shrink-0 card bg-base-100 shadow">
+            <div class="card-body">
+                <h2 class="font-semibold">Версии</h2>
+                <div class="space-y-2">
+                    {% for version in versions %}
+                        <button type="button"
+                                class="btn btn-sm btn-block justify-between version-btn {% if version.pk == drawing.pk %}btn-primary{% else %}btn-ghost{% endif %}"
+                                data-id="{{ version.pk }}"
+                                data-url="{% url 'drawings:marks' version.pk %}">
+                            <span>v{{ version.version }}</span>
+                            <span class="text-xs">{{ version.revision_date|date:'d.m.Y' }}, {{ version.get_status_display }}</span>
+                        </button>
+                    {% endfor %}
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<dialog id="mark-dialog" class="modal">
+    <div class="modal-box">
+        <h3 class="font-bold mb-2">Новая отметка</h3>
+        <form method="post" action="{% url 'drawings:mark_add' drawing.pk %}" class="space-y-3" id="mark-form">
+            {% csrf_token %}
+            {{ mark_form.x_position }}
+            {{ mark_form.y_position }}
+            <label class="form-control"><span class="label-text">Тип</span>{{ mark_form.mark_type }}</label>
+            <label class="form-control"><span class="label-text">Комментарий</span>{{ mark_form.comment }}</label>
+            <label class="flex items-center gap-2">{{ mark_form.create_task }} Создать задачу по этой отметке</label>
+            <div id="task-fields" class="space-y-2 hidden">
+                <label class="form-control"><span class="label-text">Задача</span>{{ mark_form.title }}</label>
+                <label class="form-control"><span class="label-text">Приоритет</span>{{ mark_form.priority }}</label>
+                <label class="form-control"><span class="label-text">Исполнитель</span>{{ mark_form.assigned_to }}</label>
+                <label class="form-control"><span class="label-text">Срок</span>{{ mark_form.due_date }}</label>
+            </div>
+            <div class="modal-action">
+                <button type="button" class="btn btn-ghost" id="mark-cancel">Отмена</button>
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="{% static 'js/drawing-viewer.js' %}"></script>
+{% endblock %}
