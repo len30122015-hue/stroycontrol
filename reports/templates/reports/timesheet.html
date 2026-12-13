@@ -1,0 +1,76 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Табель {{ month_name }} {{ year }} — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+        <h1 class="text-3xl font-bold">Табель за {{ month_name }} {{ year }}</h1>
+        <div class="flex gap-2">
+            <a class="btn btn-sm" href="{% url 'reports:timesheet' prev_year prev_month %}">←</a>
+            <a class="btn btn-sm" href="{% url 'reports:timesheet' next_year next_month %}">→</a>
+            <button type="button" class="btn btn-sm btn-outline" onclick="window.print()">Печать</button>
+        </div>
+    </div>
+    <div class="overflow-x-auto bg-base-100 rounded-xl shadow">
+        <table class="table table-xs">
+            <thead>
+                <tr>
+                    <th>Рабочий</th>
+                    {% for day in days %}<th>{{ day }}</th>{% endfor %}
+                    <th>Всего</th>
+                    <th class="no-print">Статус</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        <td class="whitespace-nowrap">{{ row.worker.display_name }}</td>
+                        {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}
+                        <td class="font-semibold">{{ row.total }}</td>
+                        <td class="no-print whitespace-nowrap">
+                            <span class="badge badge-sm {% if row.sheet.status == 'APPROVED' %}badge-success{% elif row.sheet.status == 'REJECTED' %}badge-error{% elif row.sheet.status == 'SUBMITTED' %}badge-warning{% else %}badge-ghost{% endif %}">{{ row.sheet.get_status_display }}</span>
+                            {% if is_worker and row.worker.pk == user.pk and row.sheet.status != 'APPROVED' %}
+                                <form method="post" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="submit">
+                                    <input type="hidden" name="worker_id" value="{{ row.worker.pk }}">
+                                    <button class="btn btn-xs" type="submit">Отправить на подтверждение</button>
+                                </form>
+                            {% endif %}
+                            {% if is_contractor and row.sheet.status == 'SUBMITTED' %}
+                                <form method="post" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="worker_id" value="{{ row.worker.pk }}">
+                                    <button class="btn btn-xs btn-success" name="action" value="approve" type="submit">Подтвердить</button>
+                                    <button class="btn btn-xs btn-error" name="action" value="reject" type="submit">Отклонить</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                <tr class="font-semibold">
+                    <td>Итого</td>
+                    {% for cell in day_totals %}<td>{{ cell }}</td>{% endfor %}
+                    <td>{{ total_hours }}</td>
+                    <td class="no-print"></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="stats stats-vertical md:stats-horizontal shadow bg-base-100">
+        <div class="stat">
+            <div class="stat-title">Часов</div>
+            <div class="stat-value text-2xl">{{ total_hours }}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-title">Дней с отметкой</div>
+            <div class="stat-value text-2xl">{{ total_days }}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-title">Сверхурочные</div>
+            <div class="stat-value text-2xl">{{ overtime_hours }}</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

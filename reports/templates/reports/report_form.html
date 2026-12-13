@@ -1,0 +1,138 @@
+{% extends 'base/base.html' %}
+
+{% block title %}{{ heading }} — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="report-stage">
+<div class="report-sheet">
+    <header class="report-head">
+        {% if is_worker %}
+            <p class="report-kicker">Личный отчёт</p>
+            <h1>{{ heading }}</h1>
+            <p class="report-lead">Что сделали вы сами. Погоду, число людей и план на завтра пишет прораб в журнале объекта.</p>
+        {% else %}
+            <p class="report-kicker">Журнал объекта</p>
+            <h1>{{ heading }}</h1>
+            <p class="report-lead">Сводка по площадке: люди, погода, работы, материалы и план на завтра.</p>
+        {% endif %}
+    </header>
+    <form method="post" enctype="multipart/form-data" id="report-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-error mb-4">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <section class="report-facts">
+            <label class="form-control">
+                <span class="label-text">Объект</span>
+                {{ form.project }}
+                {% if form.project.errors %}<span class="text-error text-sm">{{ form.project.errors|join:', ' }}</span>{% endif %}
+            </label>
+            <label class="form-control">
+                <span class="label-text">Дата</span>
+                {{ form.report_date }}
+                {% if form.report_date.errors %}<span class="text-error text-sm">{{ form.report_date.errors|join:', ' }}</span>{% endif %}
+            </label>
+            {% if not is_worker %}
+                <label class="form-control">
+                    <span class="label-text">Погода</span>
+                    {{ form.weather }}
+                </label>
+                <label class="form-control">
+                    <span class="label-text">Рабочих на объекте</span>
+                    {{ form.workers_count }}
+                    {% if form.workers_count.errors %}<span class="text-error text-sm">{{ form.workers_count.errors|join:', ' }}</span>{% endif %}
+                </label>
+            {% endif %}
+        </section>
+
+        <section class="report-block">
+            <h2>{% if is_worker %}Что сделал за смену{% else %}Выполненные работы{% endif %}</h2>
+            {{ form.completed_works }}
+        </section>
+
+        {% if not is_worker %}
+            <section class="report-block">
+                <h2>Материалы</h2>
+                {{ form.materials_used }}
+            </section>
+        {% endif %}
+
+        <section class="report-block">
+            <h2>{% if is_worker %}Замечания{% else %}Проблемы{% endif %}</h2>
+            {{ form.problems }}
+        </section>
+
+        {% if not is_worker %}
+            <section class="report-block">
+                <h2>Планы на завтра</h2>
+                {{ form.plans_tomorrow }}
+            </section>
+        {% endif %}
+
+        <section class="report-block">
+            <h2>Фотографии</h2>
+            {{ form.photos }}
+            <div id="photo-preview" class="flex flex-wrap gap-3 mt-3"></div>
+            {% if report %}
+                <div class="flex flex-wrap gap-2 mt-3">
+                    {% for photo in report.photos.all %}
+                        <img src="{{ photo.file.url }}" alt="" class="w-20 h-20 object-cover rounded-lg">
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </section>
+
+        <div class="report-actions">
+            <a href="{{ cancel_url }}" class="btn btn-ghost">Отмена</a>
+            <button type="submit" class="btn report-save">Сохранить отчёт</button>
+        </div>
+    </form>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const input = document.querySelector('#report-form input[type="file"]');
+    const box = document.getElementById('photo-preview');
+    if (!input || !box) return;
+    let kept = new DataTransfer();
+
+    function render() {
+        box.innerHTML = '';
+        Array.from(kept.files).forEach(function (file, index) {
+            const card = document.createElement('div');
+            card.className = 'relative';
+            const img = document.createElement('img');
+            img.className = 'w-24 h-24 object-cover rounded-lg';
+            img.alt = file.name;
+            img.src = URL.createObjectURL(file);
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn-xs btn-circle btn-error absolute -top-2 -right-2';
+            button.textContent = '×';
+            button.addEventListener('click', function () {
+                const next = new DataTransfer();
+                Array.from(kept.files).forEach(function (item, itemIndex) {
+                    if (itemIndex !== index) next.items.add(item);
+                });
+                kept = next;
+                input.files = kept.files;
+                render();
+            });
+            card.appendChild(img);
+            card.appendChild(button);
+            box.appendChild(card);
+        });
+    }
+
+    input.addEventListener('change', function () {
+        Array.from(input.files).forEach(function (file) { kept.items.add(file); });
+        input.files = kept.files;
+        render();
+    });
+})();
+</script>
+{% endblock %}

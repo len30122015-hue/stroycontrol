@@ -1,0 +1,15 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Удалить отчёт — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 max-w-lg mx-auto">
+    <h1 class="text-2xl font-bold mb-3">Удалить отчёт</h1>
+    <p class="mb-4">Отчёт по «{{ report.project.name }}» за {{ report.report_date|date:'d.m.Y' }} будет удалён.</p>
+    <form method="post" class="flex gap-2">
+        {% csrf_token %}
+        <a href="{% url 'projects:detail' report.project_id %}?tab=reports" class="btn btn-ghost">Отмена</a>
+        <button type="submit" class="btn btn-error">Удалить</button>
+    </form>
+</div>
+{% endblock %}

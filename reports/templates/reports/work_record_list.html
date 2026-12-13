@@ -1,0 +1,79 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Выработка — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-3xl font-bold">Учёт выработки</h1>
+        {% if user.role == 'WORKER' or user.role == 'CONTRACTOR' %}
+            <a href="{% url 'reports:work_record_create' %}" class="btn btn-primary btn-sm">Новая запись</a>
+        {% endif %}
+    </div>
+    <form method="get" class="flex flex-wrap items-center gap-2">
+        <input type="date" name="date_from" value="{{ filters.date_from }}" class="input input-bordered input-sm w-40">
+        <input type="date" name="date_to" value="{{ filters.date_to }}" class="input input-bordered input-sm w-40">
+        <select name="project" class="select select-bordered select-sm w-56">
+            <option value="">Все объекты</option>
+            {% for project in projects %}
+                <option value="{{ project.pk }}" {% if filters.project == project.pk|stringformat:'s' %}selected{% endif %}>{{ project.name }}</option>
+            {% endfor %}
+        </select>
+        <select name="work_type" class="select select-bordered select-sm w-52">
+            <option value="">Все виды работ</option>
+            {% for value, label in work_types %}
+                <option value="{{ value }}" {% if filters.work_type == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn btn-sm" type="submit">Фильтр</button>
+    </form>
+    <div class="overflow-x-auto bg-base-100 rounded-xl shadow">
+        <table class="table table-sm sheet-table">
+            <thead>
+                <tr>
+                    <th>Дата</th><th>Проект</th><th>Тип работы</th><th>Часы</th>
+                    <th>Объём</th><th>Единица</th><th>Качество</th><th>Статус</th><th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in page_obj %}
+                    <tr>
+                        <td>{{ record.date|date:'d.m.Y' }}</td>
+                        <td>{{ record.project.name }}</td>
+                        <td>{{ record.work_type }}</td>
+                        <td>{{ record.hours_worked }}</td>
+                        <td>{{ record.volume_completed }}</td>
+                        <td>{{ record.unit }}</td>
+                        <td>{{ record.quality_rating|default:'—' }}</td>
+                        <td>
+                            {% if record.is_approved %}
+                                <span class="badge badge-success badge-sm">Подтверждена</span>
+                            {% else %}
+                                <span class="badge badge-ghost badge-sm">Ожидает</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if can_approve and not record.is_approved %}
+                                <a class="btn btn-xs" href="{% url 'reports:work_record_approve' record.pk %}">Подтвердить</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="9" class="opacity-60">Записей нет</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if page_obj.paginator.num_pages > 1 %}
+        <div class="join">
+            {% if page_obj.has_previous %}
+                <a class="join-item btn btn-sm" href="?page={{ page_obj.previous_page_number }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&project={{ filters.project }}&work_type={{ filters.work_type }}">Назад</a>
+            {% endif %}
+            <span class="join-item btn btn-sm btn-disabled">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a class="join-item btn btn-sm" href="?page={{ page_obj.next_page_number }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&project={{ filters.project }}&work_type={{ filters.work_type }}">Дальше</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

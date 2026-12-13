@@ -1,0 +1,27 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Выработка — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 max-w-xl mx-auto">
+    <h1 class="text-3xl font-bold mb-4">Запись о выработке</h1>
+    <form method="post" class="card bg-base-100 shadow">
+        <div class="card-body space-y-3">
+            {% csrf_token %}
+            {% for field in form %}
+                <label class="form-control">
+                    {% if field.field.widget.input_type != 'hidden' %}
+                        <span class="label-text">{{ field.label }}</span>
+                    {% endif %}
+                    {{ field }}
+                    {% if field.errors %}<span class="text-error text-sm">{{ field.errors|join:', ' }}</span>{% endif %}
+                </label>
+            {% endfor %}
+            <div class="flex gap-2">
+                <a href="{% url 'reports:work_records' %}" class="btn btn-ghost">Отмена</a>
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

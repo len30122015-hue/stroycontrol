@@ -1,0 +1,22 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Подтвердить выработку — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 max-w-lg mx-auto">
+    <h1 class="text-2xl font-bold mb-2">Подтвердить выработку</h1>
+    <p class="mb-4 text-sm">{{ record.worker.display_name }}, {{ record.project.name }}, {{ record.date|date:'d.m.Y' }}, {{ record.hours_worked }} ч</p>
+    <form method="post" class="space-y-3">
+        {% csrf_token %}
+        <label class="form-control">
+            <span class="label-text">Оценка качества, 1–5</span>
+            {{ form.quality_rating }}
+            {% if form.quality_rating.errors %}<span class="text-error text-sm">{{ form.quality_rating.errors|join:', ' }}</span>{% endif %}
+        </label>
+        <div class="flex gap-2">
+            <a href="{% url 'reports:work_records' %}" class="btn btn-ghost">Отмена</a>
+            <button type="submit" class="btn btn-primary">Подтвердить</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

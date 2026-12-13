@@ -1,0 +1,60 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Отчёты — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-3xl font-bold">Отчёты</h1>
+        {% if user.role == 'WORKER' or user.role == 'CONTRACTOR' %}
+            <a href="{% url 'reports:create' %}" class="btn btn-primary btn-sm">{% if user.role == 'WORKER' %}Отчёт за смену{% else %}Журнал объекта{% endif %}</a>
+        {% endif %}
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a href="{% url 'reports:work_records' %}" class="btn btn-sm btn-outline">Учёт выработки</a>
+        <a href="{% url 'reports:timesheet_current' %}" class="btn btn-sm btn-outline">Табель</a>
+    </div>
+    <div class="overflow-x-auto bg-base-100 rounded-xl shadow">
+        <table class="table">
+            <thead>
+                <tr><th>Дата</th><th>Объект</th><th>Автор</th><th>Работы</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for report in page_obj %}
+                    <tr>
+                        <td>{{ report.report_date|date:'d.m.Y' }}</td>
+                        <td><a class="link" href="{% url 'projects:detail' report.project_id %}?tab=reports">{{ report.project.name }}</a></td>
+                        <td>
+                            {{ report.reported_by.display_name|default:'—' }}
+                            {% if report.reported_by.role == 'WORKER' %}
+                                <span class="badge badge-ghost badge-sm">Смена</span>
+                            {% elif report.reported_by.role == 'CONTRACTOR' %}
+                                <span class="badge badge-sm">Журнал</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ report.completed_works|truncatechars:80 }}</td>
+                        <td class="text-right">
+                            {% if report.reported_by_id == user.id %}
+                                <a class="btn btn-xs" href="{% url 'reports:edit' report.pk %}">Изменить</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="opacity-60">Отчётов нет</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if page_obj.paginator.num_pages > 1 %}
+        <div class="join">
+            {% if page_obj.has_previous %}
+                <a class="join-item btn btn-sm" href="?page={{ page_obj.previous_page_number }}">Назад</a>
+            {% endif %}
+            <span class="join-item btn btn-sm btn-disabled">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a class="join-item btn btn-sm" href="?page={{ page_obj.next_page_number }}">Дальше</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
