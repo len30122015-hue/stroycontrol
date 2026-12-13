@@ -1,0 +1,80 @@
+{% load l10n %}
+<div class="holo-grid"></div>
+<div class="holo-scan"></div>
+
+<div class="holo-switch" id="holo-switch" role="tablist" aria-label="Слой схемы">
+    <button type="button" data-district="" class="is-active">Город</button>
+    <button type="button" data-district="bezhitsky">Бежицкий</button>
+    <button type="button" data-district="sovetsky">Советский</button>
+    <button type="button" data-district="fokinsky">Фокинский</button>
+    <button type="button" data-district="volodarsky">Володарский</button>
+</div>
+
+<section class="holo-layer is-on" data-layer="city">
+    <header class="holo-hud">
+        <div>
+            <div class="holo-kicker" id="holo-city-kicker">Голографическая схема слой города</div>
+            <div class="holo-title">{{ city_name }}</div>
+        </div>
+        <div class="holo-meta">{% localize off %}{{ map_center_lat }}° N, {{ map_center_lng }}° E{% endlocalize %}</div>
+    </header>
+    <div class="holo-plate">
+        <svg class="holo-svg" viewBox="0 0 1000 640" aria-hidden="true">
+            <defs>
+                <linearGradient id="plateFill" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+                    <stop offset="1" stop-color="#85ced1" stop-opacity="0.2"/>
+                </linearGradient>
+            </defs>
+            <rect x="70" y="46" width="860" height="548" rx="36" fill="url(#plateFill)" stroke="#0f6e78" stroke-opacity="0.45"/>
+            <circle cx="500" cy="320" r="210" fill="none" stroke="#0f6e78" stroke-opacity="0.25"/>
+            <circle cx="500" cy="320" r="140" fill="none" stroke="#0f6e78" stroke-opacity="0.35" stroke-dasharray="4 8"/>
+            <circle cx="500" cy="320" r="70" fill="none" stroke="#08383f" stroke-opacity="0.35"/>
+            <path d="M180 90 C 260 180, 300 240, 390 300 S 520 420, 610 470 S 780 540, 860 560"
+                  fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round" opacity="0.55"/>
+            <path d="M180 90 C 260 180, 300 240, 390 300 S 520 420, 610 470 S 780 540, 860 560"
+                  fill="none" stroke="#0f6e78" stroke-width="2" stroke-dasharray="8 6"/>
+            <text x="500" y="328" text-anchor="middle" fill="#08383f" font-size="14" font-family="sans-serif">БРЯНСК</text>
+            <path d="M500 250 V390 M430 320 H570" stroke="#08383f" stroke-opacity="0.35"/>
+            <text x="820" y="80" fill="#08383f" font-size="13" font-family="sans-serif">N</text>
+        </svg>
+        <div class="holo-nodes" id="holo-nodes"></div>
+        <button type="button" class="district-hit" style="left:18%;top:16%" data-district="bezhitsky">Бежицкий</button>
+        <button type="button" class="district-hit" style="left:62%;top:18%" data-district="sovetsky">Советский</button>
+        <button type="button" class="district-hit" style="left:16%;top:68%" data-district="fokinsky">Фокинский</button>
+        <button type="button" class="district-hit" style="left:64%;top:68%" data-district="volodarsky">Володарский</button>
+    </div>
+    <p id="holo-empty" class="text-sm opacity-70" hidden>На схеме нет объектов по текущему фильтру.</p>
+    <footer class="holo-legend">
+        <span>Десна контур схемы, не навигационная карта</span>
+        <span>Район открывает свой слой, точка — слой объекта</span>
+    </footer>
+</section>
+
+<section class="holo-layer" data-layer="district">
+    <header class="holo-hud">
+        <div>
+            <div class="holo-kicker">Голографическая схема слой района</div>
+            <div class="holo-title" id="district-title">Район</div>
+        </div>
+        <button type="button" id="holo-district-back" class="btn btn-sm btn-ghost">← К схеме города</button>
+    </header>
+    <div class="holo-plate">
+        <svg class="holo-svg" viewBox="0 0 1000 640" aria-hidden="true">
+            <rect x="70" y="46" width="860" height="548" rx="36" fill="url(#plateFill)" stroke="#0f6e78" stroke-opacity="0.45"/>
+            <circle cx="500" cy="320" r="180" fill="none" stroke="#0f6e78" stroke-opacity="0.28"/>
+            <circle cx="500" cy="320" r="90" fill="none" stroke="#08383f" stroke-opacity="0.28" stroke-dasharray="4 8"/>
+            <path d="M140 120 C 280 200, 360 280, 500 320 S 720 460, 880 520" fill="none" stroke="#ffffff" stroke-width="16" stroke-linecap="round" opacity="0.5"/>
+            <path d="M140 120 C 280 200, 360 280, 500 320 S 720 460, 880 520" fill="none" stroke="#0f6e78" stroke-width="2" stroke-dasharray="8 6"/>
+            <path d="M500 200 V440 M360 320 H640" stroke="#08383f" stroke-opacity="0.28"/>
+            <text id="district-plate-label" x="500" y="312" text-anchor="middle" fill="#08383f" font-size="18" font-family="sans-serif">РАЙОН</text>
+        </svg>
+        <div class="holo-nodes" id="district-nodes"></div>
+    </div>
+    <p id="district-empty" class="text-sm opacity-70" hidden>В этом районе нет объектов по текущему фильтру.</p>
+</section>
+
+<section class="holo-layer" data-layer="object">
+    <button type="button" id="holo-back" class="btn btn-sm btn-ghost holo-back">← К схеме города</button>
+    <div id="holo-object-body" class="min-h-0 flex-1"></div>
+</section>

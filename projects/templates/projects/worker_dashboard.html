@@ -1,0 +1,50 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Дашборд — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+            <h1 class="text-3xl font-bold">Сегодня</h1>
+            <p class="opacity-70">Сводка смены, без полного списка работ</p>
+        </div>
+        <div class="flex gap-2">
+            <a class="btn btn-sm" href="{% url 'tasks' %}">Доска задач</a>
+            <a class="btn btn-primary btn-sm" href="{% url 'reports:create' %}{% if report_project %}?project_id={{ report_project.pk }}{% endif %}">Отчёт за смену</a>
+        </div>
+    </div>
+
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <article class="card bg-base-100 shadow"><div class="card-body p-4"><p class="text-3xl font-bold">{{ open_count }}</p><p class="text-sm">Ждут старта</p></div></article>
+        <article class="card bg-base-100 shadow"><div class="card-body p-4"><p class="text-3xl font-bold">{{ progress_count }}</p><p class="text-sm">Уже в работе</p></div></article>
+        <article class="card bg-base-100 shadow"><div class="card-body p-4"><p class="text-3xl font-bold">{{ today_count }}</p><p class="text-sm">Срок сегодня</p></div></article>
+        <article class="card bg-base-100 shadow"><div class="card-body p-4"><p class="text-3xl font-bold {% if overdue_count %}text-error{% endif %}">{{ overdue_count }}</p><p class="text-sm">Просрочено</p></div></article>
+    </section>
+
+    {% if worker_profile %}
+        <div class="card bg-base-100 shadow max-w-xl">
+            <div class="card-body">
+                <h2 class="font-semibold">Уровень {{ worker_profile.level }}</h2>
+                <p class="text-sm opacity-70">{{ worker_profile.experience_points }} XP, до следующего уровня {{ worker_profile.xp_to_next_level }} XP</p>
+                <progress class="progress progress-success w-full" value="{{ worker_profile.level_progress_percent }}" max="100"></progress>
+                <p class="text-sm">Серия дней без пропусков: {{ worker_profile.streak_days }}</p>
+            </div>
+        </div>
+    {% endif %}
+
+    <section>
+        <h2 class="text-xl font-semibold mb-2">Ближайшие три срока</h2>
+        <ul class="space-y-1">
+            {% for task in deadlines %}
+                <li class="text-sm bg-base-100 rounded-lg px-3 py-2 flex justify-between gap-2">
+                    <span>{{ task.title }}</span>
+                    <span class="{% if task.is_overdue %}text-error{% else %}opacity-70{% endif %}">{{ task.due_date|date:'d.m.Y' }}</span>
+                </li>
+            {% empty %}
+                <li class="opacity-60">Сроков нет</li>
+            {% endfor %}
+        </ul>
+    </section>
+</div>
+{% endblock %}

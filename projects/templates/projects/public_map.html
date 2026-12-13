@@ -1,0 +1,24 @@
+{% extends 'base/base_public.html' %}
+{% load static l10n %}
+
+{% block title %}Схема объектов — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="map-page">
+    {% csrf_token %}
+    <div class="holo-stage"
+         data-schematic-map
+         data-mode="public"
+         data-list-url="{% url 'api_public_projects' %}"
+         data-subscribe-url="{% url 'api_public_subscribe' %}"
+         data-center-lat="{% localize off %}{{ map_center_lat }}{% endlocalize %}"
+         data-center-lng="{% localize off %}{{ map_center_lng }}{% endlocalize %}"
+         data-city="{{ city_name }}">
+        {% include 'projects/_holo_plate.html' %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/schematic-map.js' %}"></script>
+{% endblock %}

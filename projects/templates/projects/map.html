@@ -1,0 +1,41 @@
+{% extends 'base/base.html' %}
+{% load static l10n %}
+
+{% block title %}Карта — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="map-page">
+    <div class="map-filters">
+        <select id="filter-status" class="select select-bordered select-sm bg-white/80">
+            <option value="">Все статусы</option>
+            {% for value, label in project_statuses %}
+                <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+        </select>
+        <select id="filter-contractor" class="select select-bordered select-sm bg-white/80">
+            <option value="">Все подрядчики</option>
+            {% for c in contractors %}
+                <option value="{{ c.pk }}">{{ c.display_name }}{% if c.company %} ({{ c.company }}){% endif %}</option>
+            {% endfor %}
+        </select>
+        <input type="search" id="filter-q" value="{{ initial_q }}"
+               placeholder="Поиск по названию…"
+               class="input input-bordered input-sm bg-white/80 w-48 md:w-56">
+    </div>
+
+    <div class="holo-stage"
+         data-schematic-map
+         data-mode="private"
+         data-list-url="{% url 'api_projects' %}"
+         data-detail-url="{% url 'api_project_detail' pk=0 %}"
+         data-center-lat="{% localize off %}{{ map_center_lat }}{% endlocalize %}"
+         data-center-lng="{% localize off %}{{ map_center_lng }}{% endlocalize %}"
+         data-city="{{ city_name }}">
+        {% include 'projects/_holo_plate.html' %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/schematic-map.js' %}"></script>
+{% endblock %}

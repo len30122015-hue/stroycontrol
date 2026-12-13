@@ -1,0 +1,169 @@
+{% extends 'base/base.html' %}
+{% load humanize %}
+
+{% block title %}Панель управления — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 space-y-6">
+    <h1 class="text-3xl font-bold">Панель управления</h1>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="card bg-base-100 shadow"><div class="card-body p-4"><div class="text-sm opacity-60">Всего проектов</div><div class="text-2xl font-bold">{{ total_projects }}</div></div></div>
+        <div class="card bg-base-100 shadow"><div class="card-body p-4"><div class="text-sm opacity-60">Активных</div><div class="text-2xl font-bold">{{ active_projects }}</div></div></div>
+        <div class="card bg-base-100 shadow"><div class="card-body p-4"><div class="text-sm opacity-60">С рисками</div><div class="text-2xl font-bold">{{ risky_projects }}</div></div></div>
+        <div class="card bg-base-100 shadow"><div class="card-body p-4"><div class="text-sm opacity-60">Просроченных</div><div class="text-2xl font-bold">{{ overdue_projects }}</div></div></div>
+    </div>
+
+    <section class="space-y-3">
+        <h2 class="text-xl font-semibold">Бюджет города</h2>
+        <div class="grid md:grid-cols-2 gap-3">
+            <div class="card bg-base-100 shadow">
+                <div class="card-body">
+                    <div class="text-sm opacity-60">Общий бюджет</div>
+                    <div class="text-3xl font-bold">{{ total_budget|floatformat:0|intcomma }} ₽</div>
+                </div>
+            </div>
+            <div class="card bg-base-100 shadow">
+                <div class="card-body">
+                    <div class="text-sm opacity-60">Освоено</div>
+                    <div class="text-3xl font-bold">{{ total_spent|floatformat:0|intcomma }} ₽</div>
+                </div>
+            </div>
+        </div>
+        <div class="bg-base-100 rounded-xl shadow p-4">
+            <div class="flex justify-between text-sm mb-2">
+                <span>Освоение бюджета</span>
+                <span>{{ budget_percent_label }}%</span>
+            </div>
+            <progress class="progress progress-info w-full" value="{{ budget_percent }}" max="100"></progress>
+        </div>
+    </section>
+
+    <section class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="font-semibold mb-2">Освоение по кварталам</h2>
+            <div data-quarter-budget data-labels="{{ quarter_labels }}" data-values="{{ quarter_values }}" style="height: 280px">
+                <canvas data-chart="bar" data-scale="money" data-labels="{{ quarter_labels }}" data-values="{{ quarter_values }}" data-series-label="Освоено, ₽"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2 class="font-semibold mb-2">Проекты с рисками</h2>
+        <div class="overflow-x-auto bg-base-100 rounded-xl shadow">
+            <table class="table responsive-table">
+                <thead>
+                    <tr>
+                        <th>Проект</th>
+                        <th>Адрес</th>
+                        <th>Проблемных этапов</th>
+                        <th>Статус</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for project in risky_project_list %}
+                        <tr>
+                            <td data-label="Проект">{{ project.name }}</td>
+                            <td data-label="Адрес">{{ project.address }}</td>
+                            <td data-label="Проблемных этапов">{{ project.problem_stages }}</td>
+                            <td data-label="Статус">{{ project.get_status_display }}</td>
+                            <td data-label=""><a class="btn btn-sm btn-ghost" href="{% url 'projects:detail' project.pk %}">Подробнее</a></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="5" class="opacity-60">Проблемных этапов нет</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section>
+        <h2 class="font-semibold mb-2">Рейтинг подрядчиков</h2>
+        <div class="overflow-x-auto bg-base-100 rounded-xl shadow">
+            <table class="table responsive-table">
+                <thead>
+                    <tr>
+                        <th>Компания</th>
+                        <th>Средняя оценка</th>
+                        <th>Задач в срок</th>
+                        <th>Завершённых проектов</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in contractor_rating %}
+                        <tr>
+                            <td data-label="Компания">{{ row.company }}</td>
+                            <td data-label="Средняя оценка">
+                                <span class="inline-flex items-center gap-0.5" aria-label="{% if row.avg_rating %}{{ row.avg_rating|floatformat:1 }} из 5{% else %}нет оценок{% endif %}">
+                                    {% for star in "12345" %}
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-4 h-4 {% if forloop.counter <= row.stars %}text-warning{% else %}opacity-30{% endif %}" fill="currentColor" aria-hidden="true">
+                                            <path fill-rule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.006 5.404.434c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.434 2.082-5.005Z" clip-rule="evenodd"/>
+                                        </svg>
+                                    {% endfor %}
+                                </span>
+                                {% if row.avg_rating %}<span class="ml-1 text-sm">{{ row.avg_rating|floatformat:1 }}</span>{% endif %}
+                            </td>
+                            <td data-label="Задач в срок">{{ row.on_time_percent }}%</td>
+                            <td data-label="Завершённых проектов">{{ row.completed_projects }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4" class="opacity-60">Подрядчиков нет</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="grid lg:grid-cols-2 gap-4">
+        <div class="card bg-base-100 shadow"><div class="card-body">
+            <h2 class="font-semibold mb-2">Прогресс топ-10 проектов</h2>
+            <canvas data-chart="bar" data-labels="{{ top_labels }}" data-values="{{ top_values }}" data-series-label="Прогресс, %"></canvas>
+        </div></div>
+        <div class="card bg-base-100 shadow"><div class="card-body">
+            <h2 class="font-semibold mb-2">Проекты по статусам</h2>
+            <canvas data-chart="doughnut" data-labels="{{ status_labels }}" data-values="{{ status_values }}" data-series-label="Проекты"></canvas>
+        </div></div>
+    </div>
+    <div>
+        <h2 class="font-semibold mb-2">Последние изменения</h2>
+        <div class="overflow-x-auto bg-base-100 rounded-xl shadow">
+            <table class="table responsive-table">
+                <thead><tr><th>Дата</th><th>Поле</th><th>Было</th><th>Стало</th><th>Кто</th></tr></thead>
+                <tbody>
+                    {% for entry in recent_history %}
+                        <tr>
+                            <td data-label="Дата">{{ entry.changed_at|date:'d.m.Y H:i' }}</td>
+                            <td data-label="Поле">{{ entry.field_name }}</td>
+                            <td data-label="Было">{{ entry.old_value|default:'—' }}</td>
+                            <td data-label="Стало">{{ entry.new_value|default:'—' }}</td>
+                            <td data-label="Кто">{{ entry.changed_by.display_name|default:'—' }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="5" class="opacity-60">Нет записей</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div>
+        <h2 class="font-semibold mb-2">Дедлайны на 7 дней</h2>
+        <div class="overflow-x-auto bg-base-100 rounded-xl shadow">
+            <table class="table responsive-table">
+                <thead><tr><th>Задача</th><th>Проект</th><th>Исполнитель</th><th>Срок</th></tr></thead>
+                <tbody>
+                    {% for task in upcoming_tasks %}
+                        <tr>
+                            <td data-label="Задача">{{ task.title }}</td>
+                            <td data-label="Проект"><a class="link" href="{% url 'projects:detail' task.project_id %}">{{ task.project.name }}</a></td>
+                            <td data-label="Исполнитель">{{ task.assigned_to.display_name|default:'—' }}</td>
+                            <td data-label="Срок">{{ task.due_date|date:'d.m.Y' }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4" class="opacity-60">Ближайших дедлайнов нет</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

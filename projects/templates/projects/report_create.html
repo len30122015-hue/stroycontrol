@@ -1,0 +1,37 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Новый отчёт — {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 max-w-2xl">
+    <h1 class="text-2xl font-bold mb-1">Отчёт по «{{ project.name }}»</h1>
+    <p class="text-sm opacity-70 mb-4">{{ project.address }}</p>
+    <form method="post" class="card bg-base-100 shadow border border-base-300">
+        <div class="card-body space-y-3">
+            {% csrf_token %}
+            <label class="form-control">
+                <span class="label-text mb-1">Дата</span>
+                <input type="date" name="report_date" required class="input input-bordered w-full">
+            </label>
+            {% if user.role != 'WORKER' %}
+                <label class="form-control">
+                    <span class="label-text mb-1">Погода</span>
+                    <input type="text" name="weather" class="input input-bordered w-full">
+                </label>
+            {% endif %}
+            <label class="form-control">
+                <span class="label-text mb-1">{% if user.role == 'WORKER' %}Что сделал за смену{% else %}Выполненные работы{% endif %}</span>
+                <textarea name="completed_works" rows="4" class="textarea textarea-bordered w-full"></textarea>
+            </label>
+            <label class="form-control">
+                <span class="label-text mb-1">Проблемы</span>
+                <textarea name="problems" rows="3" class="textarea textarea-bordered w-full"></textarea>
+            </label>
+            <div class="flex gap-2">
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+                <a href="{% url 'projects:detail' project.pk %}?tab=reports" class="btn btn-ghost">Отмена</a>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

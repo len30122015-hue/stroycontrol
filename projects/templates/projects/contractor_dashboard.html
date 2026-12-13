@@ -1,0 +1,59 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Мои проекты — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 space-y-6">
+    <h1 class="text-3xl font-bold">Мои проекты</h1>
+    <div class="grid md:grid-cols-2 gap-3">
+        {% for project in my_projects %}
+            <a href="{% url 'projects:detail' project.pk %}" class="card bg-base-100 shadow hover:shadow-md">
+                <div class="card-body p-4">
+                    <div class="flex justify-between gap-2">
+                        <h2 class="font-semibold">{{ project.name }}</h2>
+                        <span class="badge badge-sm">{{ project.get_status_display }}</span>
+                    </div>
+                    <p class="text-sm opacity-70">{{ project.address }}</p>
+                    <div class="text-sm mt-2">Активных задач: {{ project.active_tasks }}</div>
+                    <progress class="progress progress-primary w-full" value="{{ project.progress|default:0 }}" max="100"></progress>
+                    <div class="text-xs opacity-60">{{ project.progress|default:0|floatformat:0 }}%</div>
+                </div>
+            </a>
+        {% empty %}
+            <p class="opacity-60">Проектов нет</p>
+        {% endfor %}
+    </div>
+
+    <section>
+        <h2 class="text-xl font-semibold mb-3">Задачи команды</h2>
+        {% for project, tasks in team_groups.items %}
+            <h3 class="font-medium mt-3 mb-1">{{ project.name }}</h3>
+            <ul class="space-y-1">
+                {% for task in tasks %}
+                    <li class="bg-base-100 rounded-lg px-3 py-2 text-sm flex flex-wrap justify-between gap-2">
+                        <span>{{ task.title }}</span>
+                        <span class="opacity-70">{{ task.assigned_to.display_name|default:'—' }}, {{ task.due_date|date:'d.m.Y'|default:'без срока' }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% empty %}
+            <p class="opacity-60">Активных задач нет</p>
+        {% endfor %}
+    </section>
+
+    <section>
+        <h2 class="text-xl font-semibold mb-3">Последние отчёты</h2>
+        <ul class="space-y-2">
+            {% for report in recent_reports %}
+                <li class="bg-base-100 rounded-lg px-3 py-2 text-sm">
+                    <span class="font-medium">{{ report.report_date|date:'d.m.Y' }}</span>,
+                    {{ report.project.name }},
+                    {{ report.reported_by.display_name|default:'—' }}
+                </li>
+            {% empty %}
+                <li class="opacity-60">Отчётов нет</li>
+            {% endfor %}
+        </ul>
+    </section>
+</div>
+{% endblock %}

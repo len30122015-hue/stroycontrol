@@ -1,0 +1,468 @@
+{% extends 'base/base.html' %}
+
+{% block title %}{{ project.name }} — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6" data-tabs data-active-tab="{{ active_tab }}">
+    <header class="mb-6">
+        <div class="flex flex-wrap items-center gap-3">
+            <h1 class="text-3xl font-bold">{{ project.name }}</h1>
+            <span class="badge {% if project.status == 'IN_PROGRESS' %}badge-info{% elif project.status == 'COMPLETED' %}badge-success{% elif project.status == 'ON_HOLD' %}badge-warning{% elif project.status == 'CANCELLED' %}badge-error{% else %}badge-ghost{% endif %}">
+                {{ project.get_status_display }}
+            </span>
+        </div>
+        <p class="mt-2 opacity-80">{{ project.address }}</p>
+        <p class="mt-1 text-sm">
+            План: {{ project.planned_start_date|date:'d.m.Y' }} — {{ project.planned_end_date|date:'d.m.Y' }},
+            факт: {{ project.actual_end_date|date:'d.m.Y'|default:'—' }}
+        </p>
+        {% if can_see_budget %}
+            <div class="mt-3 max-w-md">
+                <div class="flex justify-between text-sm mb-1">
+                    <span>Бюджет {{ project.spent_budget }} / {{ project.budget }} ₽</span>
+                    <span>{{ project.budget_spent_percent }}%</span>
+                </div>
+                <progress class="progress progress-primary w-full" value="{{ project.budget_spent_percent }}" max="100"></progress>
+            </div>
+        {% endif %}
+        {% if project.contractor %}
+            <p class="mt-3 text-sm">
+                Подрядчик:
+                <a class="link link-primary" href="{% url 'users:profile' %}?user={{ project.contractor.pk }}">
+                    {{ project.contractor.display_name }}
+                </a>
+                {% if project.contractor.company %}<span class="opacity-70">, {{ project.contractor.company }}</span>{% endif %}
+            </p>
+        {% endif %}
+    </header>
+
+    <div role="tablist" class="tabs tabs-bordered flex-nowrap overflow-x-auto mb-4">
+        <button type="button" class="tab" data-tab-target="overview">Обзор</button>
+        <button type="button" class="tab" data-tab-target="stages">Этапы</button>
+        <button type="button" class="tab" data-tab-target="tasks">Задачи</button>
+        <button type="button" class="tab" data-tab-target="reports">Отчёты</button>
+        <button type="button" class="tab" data-tab-target="photos">Фото</button>
+        <button type="button" class="tab" data-tab-target="drawings">Чертежи</button>
+        <button type="button" class="tab" data-tab-target="history">История</button>
+    </div>
+
+    <section data-tab="overview">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+            <div class="card bg-base-100 shadow"><div class="card-body p-4"><div class="text-sm opacity-60">Этапов</div><div class="text-2xl font-bold">{{ stats.stages_total }}</div></div></div>
+            <div class="card bg-base-100 shadow"><div class="card-body p-4"><div class="text-sm opacity-60">Завершено этапов</div><div class="text-2xl font-bold">{{ stats.stages_completed }}</div></div></div>
+            <div class="card bg-base-100 shadow"><div class="card-body p-4"><div class="text-sm opacity-60">Активных задач</div><div class="text-2xl font-bold">{{ stats.tasks_active }}</div></div></div>
+            <div class="card bg-base-100 shadow"><div class="card-body p-4"><div class="text-sm opacity-60">Просроченных задач</div><div class="text-2xl font-bold">{{ stats.tasks_overdue }}</div></div></div>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-4 mb-6">
+            <div class="card bg-base-100 shadow"><div class="card-body">
+                <h2 class="font-semibold mb-2">Прогресс по этапам</h2>
+                <canvas data-chart="bar" data-labels="{{ stage_labels }}" data-values="{{ stage_values }}" data-series-label="Факт, %"></canvas>
+            </div></div>
+            {% if can_see_budget %}
+            <div class="card bg-base-100 shadow"><div class="card-body">
+                <h2 class="font-semibold mb-2">Бюджет: план и факт</h2>
+                <canvas data-chart="doughnut" data-labels="{{ budget_labels }}" data-values="{{ budget_values }}" data-series-label="₽"></canvas>
+            </div></div>
+            {% endif %}
+        </div>
+        <div class="overflow-x-auto bg-base-100 rounded-xl shadow">
+            <table class="table responsive-table">
+                <thead>
+                    <tr><th>Дата</th><th>Объект</th><th>Поле</th><th>Было</th><th>Стало</th><th>Кто</th></tr>
+                </thead>
+                <tbody>
+                    {% for entry in recent_history %}
+                        <tr>
+                            <td data-label="Дата">{{ entry.changed_at|date:'d.m.Y H:i' }}</td>
+                            <td data-label="Объект">{% if entry.task %}Задача: {{ entry.task.title }}{% elif entry.stage %}Этап: {{ entry.stage.name }}{% elif entry.project %}{{ entry.project.name }}{% else %}—{% endif %}</td>
+                            <td data-label="Поле">{{ entry.field_name }}</td>
+                            <td data-label="Было">{{ entry.old_value|default:'—' }}</td>
+                            <td data-label="Стало">{{ entry.new_value|default:'—' }}</td>
+                            <td data-label="Кто">{{ entry.changed_by.display_name|default:'—' }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="6" class="opacity-60">История пуста</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section data-tab="stages" class="hidden">
+        {% if can_manage %}
+            <button type="button" class="btn btn-primary btn-sm mb-3" id="open-stage-modal">Добавить этап</button>
+        {% endif %}
+        <div class="overflow-x-auto bg-base-100 rounded-xl shadow">
+            <table class="table responsive-table">
+                <thead>
+                    <tr>
+                        <th>Название</th><th>Порядок</th><th>План, %</th><th>Факт</th><th>Статус</th><th>Сроки</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stage in stages %}
+                        <tr>
+                            <td data-label="Название">{{ stage.name }}</td>
+                            <td data-label="Порядок">{{ stage.order }}</td>
+                            <td data-label="План, %">{{ stage.planned_progress }}</td>
+                            <td data-label="Факт">
+                                <progress class="progress w-24 {% if stage.is_overdue or stage.status == 'DELAYED' %}progress-error{% elif stage.status == 'COMPLETED' %}progress-success{% elif stage.status == 'IN_PROGRESS' %}progress-info{% endif %}" value="{{ stage.actual_progress }}" max="100"></progress>
+                                <span class="text-xs">{{ stage.actual_progress }}%</span>
+                            </td>
+                            <td data-label="Статус">
+                                <span class="badge badge-sm {% if stage.status == 'IN_PROGRESS' %}badge-info{% elif stage.status == 'COMPLETED' %}badge-success{% elif stage.status == 'DELAYED' %}badge-error{% else %}badge-ghost{% endif %}">{{ stage.get_status_display }}</span>
+                            </td>
+                            <td data-label="Сроки">{{ stage.planned_start_date|date:'d.m.Y' }} — {{ stage.planned_end_date|date:'d.m.Y' }}{% if stage.actual_end_date %}<br>факт {{ stage.actual_end_date|date:'d.m.Y' }}{% endif %}</td>
+                            <td data-label="Действия">
+                                {% if can_manage %}
+                                    <button type="button" class="btn btn-xs js-edit-stage"
+                                            data-action="{% url 'projects:stage_edit' project.pk stage.pk %}"
+                                            data-name="{{ stage.name }}"
+                                            data-description="{{ stage.description }}"
+                                            data-order="{{ stage.order }}"
+                                            data-planned="{{ stage.planned_progress }}"
+                                            data-start="{{ stage.planned_start_date|date:'Y-m-d' }}"
+                                            data-end="{{ stage.planned_end_date|date:'Y-m-d' }}"
+                                            data-status="{{ stage.status }}">Редактировать</button>
+                                    <form method="post" action="{% url 'projects:stage_delete' project.pk stage.pk %}" class="inline" onsubmit="return confirm('Удалить этап?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-xs btn-error btn-outline">Удалить</button>
+                                    </form>
+                                {% else %}
+                                    <span class="text-xs opacity-50">просмотр</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="7" class="opacity-60">Этапов нет</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section data-tab="tasks" class="hidden">
+        <form method="get" class="grid md:grid-cols-3 lg:grid-cols-6 gap-2 mb-3">
+            <input type="hidden" name="tab" value="tasks">
+            <select name="status" class="select select-bordered select-sm">
+                <option value="">Статус</option>
+                {% for value, label in task_statuses %}
+                    <option value="{{ value }}" {% if task_filters.status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <select name="priority" class="select select-bordered select-sm">
+                <option value="">Приоритет</option>
+                {% for value, label in task_priorities %}
+                    <option value="{{ value }}" {% if task_filters.priority == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <select name="assignee" class="select select-bordered select-sm">
+                <option value="">Исполнитель</option>
+                {% for aid, first, last, username in assignees %}
+                    <option value="{{ aid }}" {% if task_filters.assignee == aid|stringformat:'s' %}selected{% endif %}>{{ first }} {{ last|default:username }}</option>
+                {% endfor %}
+            </select>
+            <input type="date" name="date_from" value="{{ task_filters.date_from }}" class="input input-bordered input-sm" title="Срок от">
+            <input type="date" name="date_to" value="{{ task_filters.date_to }}" class="input input-bordered input-sm" title="Срок до">
+            <input type="search" name="q" value="{{ task_filters.q }}" placeholder="Поиск по названию" class="input input-bordered input-sm">
+            <button type="submit" class="btn btn-sm">Фильтр</button>
+        </form>
+        {% if can_manage %}
+            <button type="button" class="btn btn-primary btn-sm mb-3" id="open-task-modal">Создать задачу</button>
+        {% endif %}
+        <div class="overflow-x-auto bg-base-100 rounded-xl shadow">
+            <table class="table responsive-table">
+                <thead>
+                    <tr><th>Заголовок</th><th>Тип</th><th>Приоритет</th><th>Статус</th><th>Исполнитель</th><th>Срок</th></tr>
+                </thead>
+                <tbody>
+                    {% for task in task_page %}
+                        <tr>
+                            <td data-label="Заголовок">{{ task.title }}</td>
+                            <td data-label="Тип"><span class="badge badge-outline badge-sm">{{ task.get_task_type_display }}</span></td>
+                            <td data-label="Приоритет"><span class="badge badge-sm {% if task.priority == 'CRITICAL' %}badge-error{% elif task.priority == 'HIGH' %}badge-warning{% elif task.priority == 'MEDIUM' %}badge-info{% else %}badge-ghost{% endif %}">{{ task.get_priority_display }}</span></td>
+                            <td data-label="Статус"><span class="badge badge-sm {% if task.status == 'IN_PROGRESS' %}badge-info{% elif task.status == 'RESOLVED' %}badge-success{% elif task.status == 'CLOSED' %}badge-neutral{% else %}badge-ghost{% endif %}">{{ task.get_status_display }}</span></td>
+                            <td data-label="Исполнитель">{{ task.assigned_to.display_name|default:'—' }}</td>
+                            <td data-label="Срок">{{ task.due_date|date:'d.m.Y'|default:'—' }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="6" class="opacity-60">Задач нет</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="join mt-3">
+            {% if task_page.has_previous %}
+                <a class="join-item btn btn-sm" href="?tab=tasks&status={{ task_filters.status }}&priority={{ task_filters.priority }}&assignee={{ task_filters.assignee }}&date_from={{ task_filters.date_from }}&date_to={{ task_filters.date_to }}&q={{ task_filters.q }}&tasks_page={{ task_page.previous_page_number }}">Назад</a>
+            {% endif %}
+            <span class="join-item btn btn-sm btn-disabled">{{ task_page.number }} / {{ task_page.paginator.num_pages }}</span>
+            {% if task_page.has_next %}
+                <a class="join-item btn btn-sm" href="?tab=tasks&status={{ task_filters.status }}&priority={{ task_filters.priority }}&assignee={{ task_filters.assignee }}&date_from={{ task_filters.date_from }}&date_to={{ task_filters.date_to }}&q={{ task_filters.q }}&tasks_page={{ task_page.next_page_number }}">Дальше</a>
+            {% endif %}
+        </div>
+    </section>
+
+    <section data-tab="reports" class="hidden space-y-3">
+        {% if can_create_report %}
+            <a href="{% url 'reports:create' %}?project_id={{ project.pk }}" class="btn btn-primary btn-sm">{% if user.role == 'WORKER' %}Отчёт за смену{% else %}Журнал объекта{% endif %}</a>
+        {% endif %}
+        {% for report in reports %}
+            <article class="card bg-base-100 shadow">
+                <div class="card-body p-4">
+                    <div class="flex justify-between gap-2">
+                        <h3 class="font-semibold">{{ report.report_date|date:'d.m.Y' }}
+                            {% if report.reported_by.role == 'WORKER' %}<span class="badge badge-ghost badge-sm">Смена</span>{% elif report.reported_by.role == 'CONTRACTOR' %}<span class="badge badge-sm">Журнал</span>{% endif %}
+                        </h3>
+                        <span class="text-sm opacity-70">{{ report.reported_by.display_name|default:'—' }}</span>
+                    </div>
+                    <p class="text-sm mt-2">{{ report.completed_works|truncatechars:220 }}</p>
+                    {% if report.reported_by_id == user.id %}
+                        <div class="flex gap-2 mt-2">
+                            <a class="btn btn-xs" href="{% url 'reports:edit' report.pk %}">Изменить</a>
+                            <a class="btn btn-xs btn-ghost" href="{% url 'reports:delete' report.pk %}">Удалить</a>
+                        </div>
+                    {% endif %}
+                    <div class="flex gap-2 mt-3">
+                        {% for photo in report.photos.all|slice:':3' %}
+                            <img src="{{ photo.file.url }}" alt="" class="w-20 h-20 object-cover rounded-lg">
+                        {% endfor %}
+                    </div>
+                </div>
+            </article>
+        {% empty %}
+            <p class="opacity-60">Отчётов пока нет</p>
+        {% endfor %}
+    </section>
+
+    <section data-tab="photos" class="hidden">
+        {% if timelapse|length > 1 %}
+            {{ timelapse|json_script:"timelapse-data" }}
+            <div class="timelapse" id="timelapse">
+                <img src="{{ timelapse.0.url }}" alt="{{ timelapse.0.caption }}" id="timelapse-frame">
+                <div class="timelapse-bar">
+                    <button type="button" class="btn btn-sm" id="timelapse-play">Смотреть ход</button>
+                    <input type="range" id="timelapse-range" min="0" max="{{ timelapse|length|add:'-1' }}" value="0" aria-label="Дата снимка">
+                    <span class="timelapse-caption" id="timelapse-label">{{ timelapse.0.date }}, {{ timelapse.0.caption }}</span>
+                </div>
+            </div>
+        {% endif %}
+        <form method="get" class="flex flex-wrap gap-2 mb-4">
+            <input type="hidden" name="tab" value="photos">
+            <input type="date" name="photo_date" value="{{ photo_date }}" class="input input-bordered input-sm">
+            <select name="photo_author" class="select select-bordered select-sm">
+                <option value="">Все авторы</option>
+                {% for author in photo_authors %}
+                    <option value="{{ author.pk }}" {% if photo_author == author.pk|stringformat:'s' %}selected{% endif %}>{{ author.display_name }}</option>
+                {% endfor %}
+            </select>
+            <button class="btn btn-sm" type="submit">Фильтр</button>
+        </form>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+            {% for photo in photos %}
+                <a href="{{ photo.file.url }}" data-lightbox class="block">
+                    <img src="{{ photo.file.url }}" alt="{{ photo.caption }}" class="w-full h-40 object-cover rounded-xl">
+                </a>
+            {% empty %}
+                <p class="opacity-60 col-span-full">Фотографий нет</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section data-tab="drawings" class="hidden space-y-6">
+        {% if can_manage %}
+            <button type="button" class="btn btn-primary btn-sm" id="open-drawing-modal">Загрузить чертёж</button>
+            <a href="{% url 'drawings:list' project.pk %}" class="btn btn-sm">Все чертежи</a>
+        {% endif %}
+        {% for key, items in drawing_groups.items %}
+            <div>
+                <h3 class="font-semibold mb-2">{{ key.0 }}, {{ key.1 }}</h3>
+                <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
+                    {% for drawing in items %}
+                        <article class="card bg-base-100 shadow">
+                            <figure class="relative h-40 bg-base-200">
+                                {% if drawing.file %}
+                                    <img src="{{ drawing.file.url }}" alt="" class="w-full h-full object-cover">
+                                {% endif %}
+                                {% if drawing.status == 'CANCELLED' %}
+                                    <span class="drawing-stamp">Аннулирован</span>
+                                {% endif %}
+                            </figure>
+                            <div class="card-body p-4">
+                                <h4 class="font-medium">{{ drawing.title }}</h4>
+                                <p class="text-sm opacity-70">Версия {{ drawing.version }}, {{ drawing.revision_date|date:'d.m.Y' }}</p>
+                                <span class="badge badge-sm {% if drawing.status == 'CURRENT' %}badge-success{% elif drawing.status == 'CANCELLED' %}badge-error{% else %}badge-ghost{% endif %}">{{ drawing.get_status_display }}</span>
+                                <div class="card-actions mt-2">
+                                    <a href="{{ drawing.file.url }}" target="_blank" class="btn btn-xs">Просмотреть</a>
+                                    <a href="{{ drawing.file.url }}" download class="btn btn-xs btn-outline">Скачать</a>
+                                </div>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            </div>
+        {% empty %}
+            <p class="opacity-60">Чертежей нет</p>
+        {% endfor %}
+    </section>
+
+    <section data-tab="history" class="hidden">
+        <div class="overflow-x-auto bg-base-100 rounded-xl shadow">
+            <table class="table responsive-table">
+                <thead>
+                    <tr>
+                        <th>Дата</th><th>Объект</th><th>Поле</th><th>Старое значение</th><th>Новое значение</th><th>Кто изменил</th><th>Комментарий</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in history_page %}
+                        <tr>
+                            <td data-label="Дата">{{ entry.changed_at|date:'d.m.Y H:i' }}</td>
+                            <td data-label="Объект">{% if entry.task %}Задача: {{ entry.task.title }}{% elif entry.stage %}Этап: {{ entry.stage.name }}{% elif entry.project %}{{ entry.project.name }}{% else %}—{% endif %}</td>
+                            <td data-label="Поле">{{ entry.field_name }}</td>
+                            <td data-label="Старое значение">{{ entry.old_value|default:'—' }}</td>
+                            <td data-label="Новое значение">{{ entry.new_value|default:'—' }}</td>
+                            <td data-label="Кто изменил">{{ entry.changed_by.display_name|default:'—' }}</td>
+                            <td data-label="Комментарий">{{ entry.comment|default:'—' }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="7" class="opacity-60">Записей нет</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="join mt-3">
+            {% if history_page.has_previous %}
+                <a class="join-item btn btn-sm" href="?tab=history&history_page={{ history_page.previous_page_number }}">Назад</a>
+            {% endif %}
+            <span class="join-item btn btn-sm btn-disabled">{{ history_page.number }} / {{ history_page.paginator.num_pages }}</span>
+            {% if history_page.has_next %}
+                <a class="join-item btn btn-sm" href="?tab=history&history_page={{ history_page.next_page_number }}">Дальше</a>
+            {% endif %}
+        </div>
+    </section>
+</div>
+
+<dialog id="stage-modal" class="modal">
+    <div class="modal-box">
+        <h3 class="font-bold text-lg mb-3">Этап</h3>
+        <form method="post" id="stage-form" action="{% url 'projects:stage_add' project.pk %}" class="space-y-2">
+            {% csrf_token %}
+            {{ stage_form.as_p }}
+            <div class="modal-action">
+                <button type="button" class="btn btn-ghost" onclick="document.getElementById('stage-modal').close()">Отмена</button>
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<dialog id="task-modal" class="modal">
+    <div class="modal-box">
+        <h3 class="font-bold text-lg mb-3">Новая задача</h3>
+        <form method="post" action="{% url 'projects:task_add' project.pk %}" class="space-y-2">
+            {% csrf_token %}
+            {{ task_form.as_p }}
+            <div class="modal-action">
+                <button type="button" class="btn btn-ghost" onclick="document.getElementById('task-modal').close()">Отмена</button>
+                <button type="submit" class="btn btn-primary">Создать</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<dialog id="drawing-modal" class="modal">
+    <div class="modal-box">
+        <h3 class="font-bold text-lg mb-3">Загрузка чертежа</h3>
+        <form method="post" enctype="multipart/form-data" action="{% url 'projects:drawing_add' project.pk %}" class="space-y-2">
+            {% csrf_token %}
+            {{ drawing_form.as_p }}
+            <div class="modal-action">
+                <button type="button" class="btn btn-ghost" onclick="document.getElementById('drawing-modal').close()">Отмена</button>
+                <button type="submit" class="btn btn-primary">Загрузить</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<div id="photo-lightbox" class="lightbox hidden">
+    <button type="button" class="btn btn-circle btn-sm absolute top-4 right-4" data-lightbox-close aria-label="Закрыть">✕</button>
+    <img alt="">
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const stageModal = document.getElementById('stage-modal');
+    const stageForm = document.getElementById('stage-form');
+    const openStage = document.getElementById('open-stage-modal');
+    if (openStage && stageModal && stageForm) {
+        openStage.addEventListener('click', function () {
+            stageForm.action = "{% url 'projects:stage_add' project.pk %}";
+            stageForm.reset();
+            stageModal.showModal();
+        });
+    }
+    document.querySelectorAll('.js-edit-stage').forEach(function (button) {
+        button.addEventListener('click', function () {
+            stageForm.action = button.dataset.action;
+            stageForm.elements.name.value = button.dataset.name || '';
+            stageForm.elements.description.value = button.dataset.description || '';
+            stageForm.elements.order.value = button.dataset.order || 0;
+            stageForm.elements.planned_progress.value = button.dataset.planned || 0;
+            stageForm.elements.planned_start_date.value = button.dataset.start || '';
+            stageForm.elements.planned_end_date.value = button.dataset.end || '';
+            stageForm.elements.status.value = button.dataset.status || 'NOT_STARTED';
+            stageModal.showModal();
+        });
+    });
+    const taskModal = document.getElementById('task-modal');
+    const openTask = document.getElementById('open-task-modal');
+    if (openTask && taskModal) openTask.addEventListener('click', function () { taskModal.showModal(); });
+    const drawingModal = document.getElementById('drawing-modal');
+    const openDrawing = document.getElementById('open-drawing-modal');
+    if (openDrawing && drawingModal) openDrawing.addEventListener('click', function () { drawingModal.showModal(); });
+
+    const timelapseNode = document.getElementById('timelapse-data');
+    if (timelapseNode) {
+        const frames = JSON.parse(timelapseNode.textContent);
+        const frameImage = document.getElementById('timelapse-frame');
+        const range = document.getElementById('timelapse-range');
+        const label = document.getElementById('timelapse-label');
+        const play = document.getElementById('timelapse-play');
+        let timer = null;
+
+        function showFrame(index) {
+            const frame = frames[index];
+            frameImage.src = frame.url;
+            frameImage.alt = frame.caption || 'Снимок объекта';
+            label.textContent = frame.date + (frame.caption ? ', ' + frame.caption : '');
+            range.value = String(index);
+        }
+
+        function stopFilm() {
+            if (timer) window.clearInterval(timer);
+            timer = null;
+            play.textContent = 'Смотреть ход';
+        }
+
+        range.addEventListener('input', function () {
+            stopFilm();
+            showFrame(Number(range.value));
+        });
+        play.addEventListener('click', function () {
+            if (timer) {
+                stopFilm();
+                return;
+            }
+            play.textContent = 'Пауза';
+            timer = window.setInterval(function () {
+                let next = Number(range.value) + 1;
+                if (next >= frames.length) next = 0;
+                showFrame(next);
+            }, 900);
+        });
+    }
+});
+</script>
+{% endblock %}

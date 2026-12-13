@@ -1,0 +1,148 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Задачи — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 space-y-4">
+    <h1 class="text-3xl font-bold">{% if board %}Доска задач{% else %}Задачи{% endif %}</h1>
+    <form method="get" class="flex flex-wrap gap-2">
+        {% if not board %}
+            <select name="status" class="select select-bordered select-sm">
+                <option value="">Все статусы</option>
+                {% for value, label in statuses %}
+                    <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        {% endif %}
+        <select name="priority" class="select select-bordered select-sm">
+            <option value="">Все приоритеты</option>
+            {% for value, label in priorities %}
+                <option value="{{ value }}" {% if filters.priority == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <select name="project" class="select select-bordered select-sm">
+            <option value="">Все объекты</option>
+            {% for project in projects %}
+                <option value="{{ project.pk }}" {% if filters.project == project.pk|stringformat:'s' %}selected{% endif %}>{{ project.name }}</option>
+            {% endfor %}
+        </select>
+        <input type="search" name="q" value="{{ filters.q }}" placeholder="Поиск по названию" class="input input-bordered input-sm">
+        <button type="submit" class="btn btn-sm">Фильтр</button>
+    </form>
+
+    {% if board %}
+        <div class="task-board">
+            {% for column in board %}
+                <section class="task-column">
+                    <header>
+                        <h2>{{ column.label }}</h2>
+                        <span>{{ column.tasks|length }}</span>
+                    </header>
+                    {% for task in column.tasks %}
+                        <article class="task-card">
+                            <div class="flex justify-between gap-2">
+                                <strong>{{ task.title }}</strong>
+                                <span class="badge badge-sm {% if task.priority == 'CRITICAL' %}badge-error{% elif task.priority == 'HIGH' %}badge-warning{% else %}badge-ghost{% endif %}">{{ task.get_priority_display }}</span>
+                            </div>
+                            <p class="text-sm"><a class="link" href="{% url 'projects:detail' task.project_id %}">{{ task.project.name }}</a></p>
+                            {% if task.description %}<p class="text-sm opacity-70">{{ task.description|truncatechars:140 }}</p>{% endif %}
+                            <p class="text-xs {% if task.is_overdue %}text-error{% else %}opacity-60{% endif %}">
+                                {{ task.get_task_type_display }}, {{ task.due_date|date:'d.m.Y'|default:'без срока' }}
+                            </p>
+                            <form method="post" class="flex flex-wrap gap-1 mt-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="task_id" value="{{ task.pk }}">
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                {% if task.status == 'OPEN' %}
+                                    <button class="btn btn-xs btn-primary" name="status" value="IN_PROGRESS">В работу</button>
+                                {% elif task.status == 'IN_PROGRESS' %}
+                                    <button class="btn btn-xs btn-primary" name="status" value="RESOLVED">Готово</button>
+                                {% elif task.status == 'RESOLVED' %}
+                                    <button class="btn btn-xs" name="status" value="CLOSED">Закрыть</button>
+                                    <button class="btn btn-xs btn-ghost" name="status" value="IN_PROGRESS">Вернуть</button>
+                                {% else %}
+                                    <button class="btn btn-xs btn-ghost" name="status" value="OPEN">Открыть снова</button>
+                                {% endif %}
+                            </form>
+                        </article>
+                    {% empty %}
+                        <p class="text-sm opacity-50 px-1">Пусто</p>
+                    {% endfor %}
+                </section>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="overflow-x-auto bg-base-100 rounded-xl shadow">
+            <table class="table responsive-table">
+                <thead>
+                    <tr>
+                        <th>Задача</th>
+                        <th>Объект</th>
+                        <th>Тип</th>
+                        <th>Приоритет</th>
+                        <th>{% if assign_companies %}Подрядчик{% else %}Исполнитель{% endif %}</th>
+                        <th>Срок</th>
+                        <th>Статус</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in page_obj %}
+                        <tr>
+                            <td data-label="Задача">
+                                <div class="font-medium">{{ task.title }}</div>
+                                {% if task.description %}<p class="text-xs opacity-70">{{ task.description|truncatechars:120 }}</p>{% endif %}
+                            </td>
+                            <td data-label="Объект"><a class="link" href="{% url 'projects:detail' task.project_id %}?tab=tasks">{{ task.project.name }}</a></td>
+                            <td data-label="Тип"><span class="badge badge-outline badge-sm">{{ task.get_task_type_display }}</span></td>
+                            <td data-label="Приоритет">
+                                <span class="badge badge-sm {% if task.priority == 'CRITICAL' %}badge-error{% elif task.priority == 'HIGH' %}badge-warning{% elif task.priority == 'MEDIUM' %}badge-info{% else %}badge-ghost{% endif %}">{{ task.get_priority_display }}</span>
+                            </td>
+                            <td data-label="{% if assign_companies %}Подрядчик{% else %}Исполнитель{% endif %}">
+                                {% if can_assign %}
+                                    <select name="assigned_to" class="select select-bordered select-xs" form="task-form-{{ task.pk }}">
+                                        <option value="">Не назначен</option>
+                                        {% for worker in workers %}
+                                            <option value="{{ worker.pk }}" {% if task.assigned_to_id == worker.pk or assign_companies and task.assigned_to_id and task.assigned_to.employer_id == worker.pk %}selected{% endif %}>
+                                                {% if assign_companies %}{{ worker.company|default:worker.display_name }}{% if worker.company %} — {{ worker.display_name }}{% endif %}{% else %}{{ worker.display_name }}{% endif %}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                {% else %}
+                                    {{ task.assigned_to.display_name|default:'—' }}
+                                {% endif %}
+                            </td>
+                            <td data-label="Срок" class="{% if task.is_overdue %}text-error{% endif %}">{{ task.due_date|date:'d.m.Y'|default:'—' }}</td>
+                            <td data-label="Статус">
+                                <form id="task-form-{{ task.pk }}" method="post" class="flex flex-wrap gap-2 items-center">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="task_id" value="{{ task.pk }}">
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <select name="status" class="select select-bordered select-xs">
+                                        {% for value, label in statuses %}
+                                            <option value="{{ value }}" {% if task.status == value %}selected{% endif %}>{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-xs">Сохранить</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="7" class="opacity-60">Задач нет</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page_obj.paginator.num_pages > 1 %}
+            <div class="join">
+                {% if page_obj.has_previous %}
+                    <a class="join-item btn btn-sm" href="?page={{ page_obj.previous_page_number }}&status={{ filters.status }}&priority={{ filters.priority }}&project={{ filters.project }}&q={{ filters.q }}">Назад</a>
+                {% endif %}
+                <span class="join-item btn btn-sm btn-disabled">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}
+                    <a class="join-item btn btn-sm" href="?page={{ page_obj.next_page_number }}&status={{ filters.status }}&priority={{ filters.priority }}&project={{ filters.project }}&q={{ filters.q }}">Дальше</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}
