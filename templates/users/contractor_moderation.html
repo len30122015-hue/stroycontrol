@@ -1,0 +1,67 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Модерация подрядчиков — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 space-y-4">
+    <h1 class="text-3xl font-bold">Модерация подрядчиков</h1>
+    <p class="text-sm opacity-70">Заявки компаний, которые ещё не подтверждены администрацией города.</p>
+    <div class="overflow-x-auto bg-base-100 rounded-xl shadow">
+        <table class="table responsive-table">
+            <thead>
+                <tr>
+                    <th>Компания</th>
+                    <th>ИНН</th>
+                    <th>Дата регистрации</th>
+                    <th>Контактное лицо</th>
+                    <th>Email</th>
+                    <th>Телефон</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for contractor in pending_contractors %}
+                    <tr>
+                        <td data-label="Компания">{{ contractor.company|default:'—' }}</td>
+                        <td data-label="ИНН">—</td>
+                        <td data-label="Дата регистрации">{{ contractor.created_at|date:'d.m.Y' }}</td>
+                        <td data-label="Контактное лицо">{{ contractor.get_full_name|default:'—' }}</td>
+                        <td data-label="Email">{{ contractor.email|default:'—' }}</td>
+                        <td data-label="Телефон">{{ contractor.phone|default:'—' }}</td>
+                        <td data-label="Действия">
+                            <div class="flex flex-wrap gap-2">
+                                <form method="post" action="{% url 'contractor_approve' contractor.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-success btn-sm">Одобрить</button>
+                                </form>
+                                <button type="button" class="btn btn-error btn-sm"
+                                        onclick="document.getElementById('reject-{{ contractor.pk }}').showModal()">
+                                    Отклонить
+                                </button>
+                            </div>
+                            <dialog id="reject-{{ contractor.pk }}" class="modal">
+                                <div class="modal-box">
+                                    <h3 class="font-bold text-lg">Отклонить {{ contractor.company|default:contractor.get_full_name }}</h3>
+                                    <p class="py-2 text-sm opacity-70">Аккаунт будет заблокирован. Подрядчик получит уведомление с причиной.</p>
+                                    <form method="post" action="{% url 'contractor_reject' contractor.pk %}">
+                                        {% csrf_token %}
+                                        <textarea name="reason" class="textarea textarea-bordered w-full" rows="4" required
+                                                  placeholder="Причина отказа"></textarea>
+                                        <div class="modal-action">
+                                            <button type="button" class="btn btn-ghost" onclick="this.closest('dialog').close()">Отмена</button>
+                                            <button type="submit" class="btn btn-error">Отклонить</button>
+                                        </div>
+                                    </form>
+                                </div>
+                                <form method="dialog" class="modal-backdrop"><button>закрыть</button></form>
+                            </dialog>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="opacity-60">Нет заявок на модерацию</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

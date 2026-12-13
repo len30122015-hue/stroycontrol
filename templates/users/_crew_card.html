@@ -1,0 +1,45 @@
+<article class="card bg-base-100 shadow">
+    <div class="card-body p-4 gap-3">
+        <div class="flex items-start gap-4">
+            <div class="avatar placeholder">
+                <div class="w-12 rounded-full bg-primary text-primary-content font-bold">
+                    <span>{{ member.display_name|slice:":1"|upper }}</span>
+                </div>
+            </div>
+            <div class="min-w-0 flex-1">
+                <a href="{% url 'users:profile' %}?user={{ member.pk }}" class="link link-hover font-medium">{{ member.display_name }}</a>
+                <p class="text-sm opacity-70">{{ member.specialization|default:'Специализация не указана' }}</p>
+                {% if member.phone %}<p class="text-sm">{{ member.phone }}</p>{% endif %}
+                <p class="text-sm mt-1">Открытых задач: {{ member.open_tasks }}, опыт: {{ member.xp }} XP</p>
+            </div>
+            {% if can_remove and member.employer_id == user.pk %}
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="remove">
+                    <input type="hidden" name="member" value="{{ member.pk }}">
+                    <button type="submit" class="btn btn-ghost btn-xs">Убрать</button>
+                </form>
+            {% endif %}
+        </div>
+        {% if can_reward %}
+            <details>
+                <summary class="cursor-pointer text-sm font-medium w-fit">Поощрить</summary>
+                <form method="post" class="flex flex-wrap gap-2 items-end mt-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="reward">
+                    <input type="hidden" name="member" value="{{ member.pk }}">
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <label class="form-control flex-1 min-w-40">
+                        <span class="label-text text-xs">За что</span>
+                        <input type="text" name="title" required maxlength="120" placeholder="Аккуратная кладка" class="input input-bordered input-sm w-full">
+                    </label>
+                    <label class="form-control">
+                        <span class="label-text text-xs">XP</span>
+                        <input type="number" name="xp" value="10" min="1" max="100" required class="input input-bordered input-sm w-20">
+                    </label>
+                    <button type="submit" class="btn btn-sm btn-primary">Начислить</button>
+                </form>
+            </details>
+        {% endif %}
+    </div>
+</article>

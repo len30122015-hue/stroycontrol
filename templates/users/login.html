@@ -1,0 +1,35 @@
+{% extends 'base/base_public.html' %}
+
+{% block title %}Вход — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="flex justify-center py-16 px-4">
+    <div class="card bg-base-100 w-full max-w-md shadow-lg border border-base-300">
+        <div class="card-body">
+            <h1 class="card-title justify-center mb-4">Вход</h1>
+            <form method="post" class="space-y-3">
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="alert alert-error text-sm">{{ form.non_field_errors }}</div>
+                {% endif %}
+                <label class="form-control w-full">
+                    <span class="label-text mb-1">Логин или email</span>
+                    <input type="text" name="username" required
+                           class="input input-bordered w-full"
+                           value="{{ form.username.value|default:'' }}">
+                </label>
+                <label class="form-control w-full">
+                    <span class="label-text mb-1">Пароль</span>
+                    <input type="password" name="password" required
+                           class="input input-bordered w-full">
+                </label>
+                <button type="submit" class="btn btn-primary w-full">Войти</button>
+            </form>
+            <p class="text-center text-sm mt-2">
+                Нет аккаунта?
+                <a href="{% url 'users:register' %}" class="link link-primary">Регистрация</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

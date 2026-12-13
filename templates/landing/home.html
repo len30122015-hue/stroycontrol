@@ -1,0 +1,199 @@
+{% extends 'base/base_public.html' %}
+
+{% block title %}СТК Щит — управление стройками города{% endblock %}
+
+{% block content %}
+<div class="landing-content">
+    <section class="landing-hero">
+        <div class="max-w-6xl mx-auto px-4 py-16 grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+            <div>
+                <h1 class="text-3xl md:text-5xl font-bold leading-tight text-slate-900">
+                    Умная система управления строительными проектами города
+                </h1>
+                <p class="mt-4 text-base md:text-lg text-slate-600">
+                    Прозрачность и контроль на каждом объекте: сроки, команда и ход работ видны в одном месте.
+                </p>
+                <div class="landing-actions mt-8 flex flex-col md:flex-row gap-3">
+                    <a href="{% url 'users:register' %}" class="btn btn-primary w-full md:w-auto">Начать работу</a>
+                    <a href="{% url 'public_map' %}" class="btn btn-outline w-full md:w-auto">Посмотреть карту</a>
+                </div>
+            </div>
+            <div class="holo-house" aria-hidden="true">
+                <div class="holo-spin">
+                    <div class="house-wall wall-front">
+                        <div class="brick-row"><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span></div>
+                        <div class="brick-row is-offset"><span class="holo-brick"></span><span class="holo-brick is-glass"></span><span class="holo-brick is-glass"></span><span class="holo-brick"></span></div>
+                        <div class="brick-row"><span class="holo-brick"></span><span class="holo-brick is-glass"></span><span class="holo-brick is-glass"></span><span class="holo-brick"></span><span class="holo-brick"></span></div>
+                        <div class="brick-row is-offset"><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span></div>
+                        <div class="brick-row"><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span></div>
+                    </div>
+                    <div class="house-wall wall-back">
+                        <div class="brick-row"><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span></div>
+                        <div class="brick-row is-offset"><span class="holo-brick"></span><span class="holo-brick is-glass"></span><span class="holo-brick is-glass"></span><span class="holo-brick"></span></div>
+                        <div class="brick-row"><span class="holo-brick"></span><span class="holo-brick is-glass"></span><span class="holo-brick is-glass"></span><span class="holo-brick"></span><span class="holo-brick"></span></div>
+                        <div class="brick-row is-offset"><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span></div>
+                        <div class="brick-row"><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span></div>
+                    </div>
+                    <div class="house-wall wall-left">
+                        <div class="brick-row"><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span></div>
+                        <div class="brick-row is-offset"><span class="holo-brick"></span><span class="holo-brick is-glass"></span></div>
+                        <div class="brick-row"><span class="holo-brick"></span><span class="holo-brick is-glass"></span><span class="holo-brick"></span></div>
+                        <div class="brick-row is-offset"><span class="holo-brick"></span><span class="holo-brick"></span></div>
+                        <div class="brick-row"><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span></div>
+                    </div>
+                    <div class="house-wall wall-right">
+                        <div class="brick-row"><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span></div>
+                        <div class="brick-row is-offset"><span class="holo-brick"></span><span class="holo-brick is-glass"></span></div>
+                        <div class="brick-row"><span class="holo-brick"></span><span class="holo-brick is-glass"></span><span class="holo-brick"></span></div>
+                        <div class="brick-row is-offset"><span class="holo-brick"></span><span class="holo-brick"></span></div>
+                        <div class="brick-row"><span class="holo-brick"></span><span class="holo-brick"></span><span class="holo-brick"></span></div>
+                    </div>
+                    <div class="roof-plane roof-front"></div>
+                    <div class="roof-plane roof-back"></div>
+                    <div class="roof-plane roof-side roof-left"></div>
+                    <div class="roof-plane roof-side roof-right"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="about" class="landing-soft">
+        <div class="max-w-6xl mx-auto px-4 py-16">
+            <h2 class="text-2xl md:text-4xl font-bold text-center text-slate-900">Преимущества</h2>
+            <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+                <article class="landing-panel text-center">
+                    <svg class="mx-auto w-10 h-10 text-orange-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                        <path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/>
+                        <path d="M14 3.5V8h4.5M8.5 12h7M8.5 16h5"/>
+                    </svg>
+                    <h3 class="mt-4 text-xl font-semibold">Чертежи</h3>
+                    <p class="mt-2 text-slate-600">Храните версии чертежей и отмечайте замечания прямо на листе.</p>
+                </article>
+                <article class="landing-panel text-center">
+                    <svg class="mx-auto w-10 h-10 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                        <path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/>
+                        <circle cx="12" cy="10" r="2.2"/>
+                    </svg>
+                    <h3 class="mt-4 text-xl font-semibold">Прозрачность</h3>
+                    <p class="mt-2 text-slate-600">Карта строек показывает статус объектов в реальном времени.</p>
+                </article>
+                <article class="landing-panel text-center">
+                    <svg class="mx-auto w-10 h-10 text-purple-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                        <path d="M4 19V5M4 19h16"/>
+                        <path d="M8 15v-4M12 15V8M16 15v-6"/>
+                    </svg>
+                    <h3 class="mt-4 text-xl font-semibold">Контроль</h3>
+                    <p class="mt-2 text-slate-600">Отслеживайте прогресс задач, отчётов и сроков по каждому объекту.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="landing-plain">
+        <div class="max-w-6xl mx-auto px-4 py-16">
+            <h2 class="text-2xl md:text-4xl font-bold text-center text-slate-900">Как это работает</h2>
+            <ol class="mt-10 grid grid-cols-1 md:grid-cols-4 gap-8 list-none">
+                <li class="text-center">
+                    <span class="inline-flex w-12 h-12 items-center justify-center rounded-full bg-blue-600 text-white font-bold">1</span>
+                    <h3 class="mt-4 font-semibold">Создайте проект</h3>
+                    <p class="mt-2 text-sm text-slate-600">Укажите адрес, сроки и состав работ по объекту.</p>
+                </li>
+                <li class="text-center">
+                    <span class="inline-flex w-12 h-12 items-center justify-center rounded-full bg-blue-600 text-white font-bold">2</span>
+                    <h3 class="mt-4 font-semibold">Назначьте команду</h3>
+                    <p class="mt-2 text-sm text-slate-600">Подключите подрядчиков и рабочих к своим задачам.</p>
+                </li>
+                <li class="text-center">
+                    <span class="inline-flex w-12 h-12 items-center justify-center rounded-full bg-blue-600 text-white font-bold">3</span>
+                    <h3 class="mt-4 font-semibold">Отслеживайте прогресс</h3>
+                    <p class="mt-2 text-sm text-slate-600">Смотрите карту объектов и ежедневные отчёты с площадки.</p>
+                </li>
+                <li class="text-center">
+                    <span class="inline-flex w-12 h-12 items-center justify-center rounded-full bg-blue-600 text-white font-bold">4</span>
+                    <h3 class="mt-4 font-semibold">Сдайте отчёт</h3>
+                    <p class="mt-2 text-sm text-slate-600">Заполните журнал дня: работы, материалы и фото с площадки.</p>
+                </li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="landing-audience">
+        <div class="max-w-6xl mx-auto px-4 pt-16 pb-28">
+            <h2 class="text-2xl md:text-4xl font-bold text-center text-slate-900">Для кого</h2>
+            <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+                <article class="landing-panel">
+                    <div class="landing-panel-title">
+                        <svg class="w-7 h-7 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path d="M12 3 20 6.5v6.2c0 4.2-2.8 7.2-8 8.8-5.2-1.6-8-4.6-8-8.8V6.5L12 3z"/>
+                        </svg>
+                        <h3 class="text-xl font-semibold">Администрация</h3>
+                    </div>
+                    <ul class="mt-4 space-y-2 text-slate-700">
+                        <li class="flex gap-2"><span class="text-green-600" aria-hidden="true">✓</span> Контроль сроков</li>
+                        <li class="flex gap-2"><span class="text-green-600" aria-hidden="true">✓</span> Прозрачность бюджетов</li>
+                        <li class="flex gap-2"><span class="text-green-600" aria-hidden="true">✓</span> Аналитика и отчёты</li>
+                    </ul>
+                </article>
+                <article class="landing-panel">
+                    <div class="landing-panel-title">
+                        <svg class="w-7 h-7 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path d="M4 20V9l8-5 8 5v11"/>
+                            <path d="M9 20v-6h6v6"/>
+                        </svg>
+                        <h3 class="text-xl font-semibold">Подрядчики</h3>
+                    </div>
+                    <ul class="mt-4 space-y-2 text-slate-700">
+                        <li class="flex gap-2"><span class="text-green-600" aria-hidden="true">✓</span> Управление задачами</li>
+                        <li class="flex gap-2"><span class="text-green-600" aria-hidden="true">✓</span> Ежедневные отчёты</li>
+                        <li class="flex gap-2"><span class="text-green-600" aria-hidden="true">✓</span> Учёт выработки</li>
+                    </ul>
+                </article>
+                <article class="landing-panel">
+                    <div class="landing-panel-title">
+                        <svg class="w-7 h-7 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path d="M14 5 19 10l-7 7H7v-5l7-7z"/>
+                            <path d="M4 20h6"/>
+                        </svg>
+                        <h3 class="text-xl font-semibold">Рабочие</h3>
+                    </div>
+                    <ul class="mt-4 space-y-2 text-slate-700">
+                        <li class="flex gap-2"><span class="text-green-600" aria-hidden="true">✓</span> Простые задачи</li>
+                        <li class="flex gap-2"><span class="text-green-600" aria-hidden="true">✓</span> Фотоотчёты</li>
+                        <li class="flex gap-2"><span class="text-green-600" aria-hidden="true">✓</span> Система достижений</li>
+                    </ul>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="landing-cta text-white">
+        <div class="max-w-3xl mx-auto px-4 py-16 text-center">
+            <h2 class="text-3xl md:text-5xl font-bold">Готовы начать?</h2>
+            <p class="mt-4 text-lg text-white/90">Подключите объект и соберите команду уже сегодня.</p>
+            <a href="{% url 'users:register' %}" class="btn bg-white text-blue-700 border-0 mt-8 w-full md:w-auto text-base">Зарегистрироваться</a>
+        </div>
+    </section>
+
+    <footer id="contacts" class="landing-foot text-white">
+        <div class="max-w-6xl mx-auto px-4 py-8 flex flex-col md:flex-row items-center justify-between gap-4 text-sm">
+            <a href="{% url 'landing:home' %}" class="font-bold text-base">СТК Щит</a>
+            <nav class="flex flex-wrap justify-center gap-4">
+                <a href="#about" class="hover:underline">О проекте</a>
+                <a href="#contacts" class="hover:underline">Контакты</a>
+                <a href="#privacy" class="hover:underline">Политика конфиденциальности</a>
+            </nav>
+            <p id="privacy">© 2026 СТК Щит</p>
+        </div>
+    </footer>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+window.addEventListener('load', function () {
+    setTimeout(function () {
+        document.body.classList.add('loaded');
+    }, 3000);
+});
+</script>
+{% endblock %}

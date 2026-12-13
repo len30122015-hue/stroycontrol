@@ -1,0 +1,221 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}СТК Щит{% endblock %}</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@latest/dist/full.css" rel="stylesheet" type="text/css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="{% static 'css/custom.css' %}?v={{ asset_version }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-base-200 min-h-screen">
+    {% csrf_token %}
+
+    {# ---------- Navbar ---------- #}
+    <nav id="navbar" class="navbar bg-base-100 border-b border-base-300 h-16 px-3 sticky top-0 z-40">
+        <div class="navbar-start gap-2">
+            <button type="button" id="mobile-sidebar-open"
+                    class="btn btn-ghost btn-square md:hidden" aria-label="Открыть меню">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                     stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
+                </svg>
+            </button>
+            <button type="button" id="sidebar-toggle"
+                    class="btn btn-ghost btn-square hidden md:inline-flex" aria-label="Свернуть меню"
+                    title="Свернуть/развернуть">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                     stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M9 4.5v15m6-15v15M3.75 6.75h16.5M3.75 17.25h16.5"/>
+                </svg>
+            </button>
+            {% url 'projects:map' as brand_href %}
+            {% include 'base/_brand.html' %}
+        </div>
+
+        <div class="navbar-center hidden md:flex flex-1 max-w-xl px-4">
+            <form action="{% url 'projects:map' %}" method="get" class="w-full" id="navbar-search-form">
+                <label class="input input-bordered flex items-center gap-2 w-full h-10">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                         stroke-width="1.5" stroke="currentColor" class="w-4 h-4 opacity-60">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/>
+                    </svg>
+                    <input type="search" name="q" placeholder="Поиск по проектам…"
+                           class="grow bg-transparent outline-none" autocomplete="off">
+                </label>
+            </form>
+        </div>
+
+        <div class="navbar-end gap-1">
+            {% if user.is_authenticated %}
+                <div class="dropdown dropdown-end">
+                    <div tabindex="0" role="button" class="btn btn-ghost btn-circle" aria-label="Уведомления">
+                        <div class="indicator">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                 stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/>
+                            </svg>
+                            {% if unread_notifications_count %}
+                                <span id="notif-badge"
+                                      class="badge badge-sm badge-error indicator-item">
+                                    {{ unread_notifications_count }}
+                                </span>
+                            {% else %}
+                                <span id="notif-badge"
+                                      class="badge badge-sm badge-error indicator-item hidden">0</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <ul tabindex="0"
+                        class="dropdown-content menu bg-base-100 rounded-box z-50 w-80 p-2 shadow-lg border border-base-300 max-h-96 overflow-y-auto"
+                        id="notifications-dropdown">
+                        <li class="menu-title"><span>Уведомления</span></li>
+                        {% for n in recent_notifications %}
+                            <li>
+                                <a href="#"
+                                   class="notification-item {% if not n.is_read %}font-semibold bg-base-200{% endif %}"
+                                   data-id="{{ n.id }}"
+                                   data-read="{{ n.is_read|yesno:'true,false' }}">
+                                    <div class="flex flex-col gap-0.5 w-full">
+                                        <span class="text-sm">{{ n.title }}</span>
+                                        <span class="text-xs opacity-60 font-normal truncate">{{ n.message }}</span>
+                                    </div>
+                                </a>
+                            </li>
+                        {% empty %}
+                            <li class="disabled"><span class="text-sm opacity-60">Нет уведомлений</span></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <div class="dropdown dropdown-end">
+                    <div tabindex="0" role="button" class="btn btn-ghost btn-circle avatar">
+                        <div class="w-9 rounded-full bg-base-300 overflow-hidden">
+                            {% if user.avatar %}
+                                <img src="{{ user.avatar.url }}" alt="{{ user.display_name }}">
+                            {% else %}
+                                <span class="flex items-center justify-center w-full h-full text-sm font-semibold">
+                                    {{ user.display_name|slice:":1"|upper }}
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <ul tabindex="0"
+                        class="dropdown-content menu bg-base-100 rounded-box z-50 w-52 p-2 shadow-lg border border-base-300">
+                        <li class="menu-title">
+                            <span>{{ user.display_name }}</span>
+                        </li>
+                        <li>
+                            <a href="{% if user.role == 'WORKER' %}{% url 'gamification:profile' %}{% else %}{% url 'users:profile' %}{% endif %}">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                     stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                          d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/>
+                                </svg>
+                                Профиль
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{% url 'users:settings' %}">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                     stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                          d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                          d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
+                                </svg>
+                                Настройки
+                            </a>
+                        </li>
+                        <li>
+                            <form action="{% url 'users:logout' %}" method="post">
+                                {% csrf_token %}
+                                <button type="submit" class="w-full text-left flex items-center gap-2">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                         stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                              d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/>
+                                    </svg>
+                                    Выйти
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            {% else %}
+                <a href="{% url 'users:login' %}" class="btn btn-ghost btn-sm">Войти</a>
+                <a href="{% url 'users:register' %}" class="btn btn-primary btn-sm">Регистрация</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    {# ---------- Layout: sidebar + content ---------- #}
+    <div class="app-layout flex">
+        {% if user.is_authenticated %}
+            {# Desktop sidebar #}
+            <aside id="sidebar" class="sidebar hidden md:flex flex-col bg-base-100 border-r border-base-300"
+                   aria-label="Основная навигация">
+                <ul class="menu gap-1 p-2 flex-1">
+                    {% include 'base/_sidebar_links.html' %}
+                </ul>
+            </aside>
+
+            {# Mobile overlay sidebar #}
+            <div id="sidebar-overlay" class="sidebar-overlay hidden" aria-hidden="true"></div>
+            <aside id="sidebar-mobile"
+                   class="sidebar-mobile fixed top-0 left-0 z-50 h-full w-[250px] bg-base-100 shadow-xl -translate-x-full transition-transform duration-200 flex flex-col md:hidden"
+                   aria-label="Мобильная навигация">
+                <div class="flex items-center justify-between h-16 px-3 border-b border-base-300">
+                    {% url 'projects:map' as brand_href %}
+                    {% include 'base/_brand.html' %}
+                    <button type="button" id="mobile-sidebar-close" class="btn btn-ghost btn-square btn-sm"
+                            aria-label="Закрыть меню">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                             stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                <ul class="menu gap-1 p-2 flex-1 overflow-y-auto">
+                    {% include 'base/_sidebar_links.html' with mobile=True %}
+                </ul>
+            </aside>
+        {% endif %}
+
+        <main id="main-content" class="main-content flex-1 min-w-0">
+            {% if messages %}
+                <div class="px-4 pt-4 space-y-2">
+                    {% for message in messages %}
+                        <div class="alert {% if message.tags == 'error' %}alert-error{% elif message.tags == 'success' %}alert-success{% elif message.tags == 'warning' %}alert-warning{% else %}alert-info{% endif %} text-sm">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script>
+        window.STROYCONTROL = {
+            markNotificationUrl: "{% url 'projects:api_notification_read' pk=0 %}".replace('/0/', '/{id}/'),
+            projectDetailApi: "{% url 'api_project_detail' pk=0 %}".replace('/0/', '/{id}/'),
+            csrfToken: document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+        };
+    </script>
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

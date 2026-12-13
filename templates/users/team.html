@@ -1,0 +1,64 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Команда — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 max-w-6xl mx-auto space-y-4">
+    <header>
+        <h1 class="text-3xl font-bold">Команда</h1>
+        {% if user.is_contractor and user.company %}
+            <p class="opacity-70">{{ user.company }}</p>
+        {% elif not user.is_contractor %}
+            <p class="opacity-70">Команды подрядчиков</p>
+        {% endif %}
+    </header>
+
+    {% if user.is_contractor %}
+        <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem] gap-4 items-start">
+            <section class="space-y-3">
+                {% for member in crew %}
+                    {% include 'users/_crew_card.html' with member=member can_remove=True can_reward=True %}
+                {% empty %}
+                    <article class="card bg-base-100 shadow">
+                        <div class="card-body">
+                            <p class="opacity-70">В команде пока никого. Добавьте рабочего — он появится в списке и его можно будет назначать на задачи.</p>
+                        </div>
+                    </article>
+                {% endfor %}
+            </section>
+            <section class="card bg-base-100 shadow lg:sticky lg:top-4">
+                <form method="post" class="card-body gap-3" autocomplete="off">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add">
+                    <h2 class="card-title text-lg">Добавить в команду</h2>
+                    {% for field in form %}
+                        <label class="form-control w-full">
+                            <span class="label-text">{{ field.label }}</span>
+                            {{ field }}
+                            {% for error in field.errors %}
+                                <span class="label-text-alt text-error">{{ error }}</span>
+                            {% endfor %}
+                        </label>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary">Добавить</button>
+                </form>
+            </section>
+        </div>
+    {% else %}
+        {% for group in groups %}
+            <section class="space-y-3">
+                <h2 class="text-xl font-semibold">{{ group.contractor.company|default:group.contractor.display_name }}</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {% for member in group.crew %}
+                        {% include 'users/_crew_card.html' with member=member can_remove=False can_reward=False %}
+                    {% empty %}
+                        <p class="opacity-60">В команде пока никого</p>
+                    {% endfor %}
+                </div>
+            </section>
+        {% empty %}
+            <p class="opacity-60">Подрядчиков пока нет</p>
+        {% endfor %}
+    {% endif %}
+</div>
+{% endblock %}

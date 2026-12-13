@@ -1,0 +1,193 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Профиль — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="profile-stage">
+    <header class="profile-plate">
+        <div class="profile-mark" aria-hidden="true">{{ profile_user.display_name|slice:":1"|upper }}</div>
+        <div class="profile-id">
+            <p class="profile-kicker">{{ profile_user.get_role_display }}</p>
+            <h1>{{ profile_user.display_name }}</h1>
+            {% if profile_user.specialization %}
+                <p class="profile-spec">{{ profile_user.specialization }}</p>
+            {% endif %}
+            {% if request.user.pk != profile_user.pk %}
+                <a href="{% url 'users:team' %}" class="profile-back">К команде</a>
+            {% endif %}
+            <ul class="profile-facts">
+                {% if profile_user.company %}
+                    <li>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/></svg>
+                        <span>{{ profile_user.company }}</span>
+                    </li>
+                {% endif %}
+                {% if profile_user.phone %}
+                    <li>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z"/></svg>
+                        <span>{{ profile_user.phone }}</span>
+                    </li>
+                {% endif %}
+                {% if profile_user.email %}
+                    <li>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/></svg>
+                        <span>{{ profile_user.email }}</span>
+                    </li>
+                {% endif %}
+            </ul>
+            {% if profile_user.is_contractor %}
+                <span class="profile-pass {% if not profile_user.is_moderated %}is-wait{% endif %}">
+                    {% if profile_user.is_moderated %}Допущен к объектам{% else %}Ожидает модерации{% endif %}
+                </span>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if profile_user.is_worker %}
+        <section class="profile-stats">
+            <article><b>{{ open_task_count }}</b><span>Открытых задач</span></article>
+            <article><b>{{ member_tasks|length }}</b><span>Всего задач</span></article>
+        </section>
+        {% if can_reward %}
+            <section class="profile-panel">
+                <h2>Поощрение</h2>
+                <p class="profile-note">Опыт добавится к начислениям за задачи, отчёты и достижения.</p>
+                <form method="post" action="{% url 'users:team' %}" class="profile-reward">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="reward">
+                    <input type="hidden" name="member" value="{{ profile_user.pk }}">
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <label>
+                        <span>За что</span>
+                        {{ reward_form.title }}
+                    </label>
+                    <label>
+                        <span>XP</span>
+                        {{ reward_form.xp }}
+                    </label>
+                    <button type="submit">Начислить</button>
+                </form>
+            </section>
+        {% endif %}
+        {% if commendations %}
+            <section class="profile-panel">
+                <h2>Поощрения</h2>
+                <ul class="profile-list">
+                    {% for item in commendations %}
+                        <li class="profile-row">
+                            <span class="profile-row-name">{{ item.title }}</span>
+                            <span class="profile-xp">+{{ item.xp }} XP</span>
+                            <span class="profile-row-meta">{{ item.created_at|date:'d.m.Y' }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+        <section class="profile-panel">
+            <h2>Задачи</h2>
+            <ul class="profile-list">
+                {% for task in member_tasks %}
+                    <li class="profile-row">
+                        <span class="profile-row-name">{{ task.title }}</span>
+                        <span class="profile-row-meta">{{ task.project.name }}</span>
+                        <span class="profile-status" data-status="{{ task.status }}">{{ task.get_status_display }}</span>
+                    </li>
+                {% empty %}
+                    <li class="profile-empty">Назначенных задач нет</li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% else %}
+        <section class="profile-stats">
+            <article><b>{{ projects|length }}</b><span>Объектов</span></article>
+            {% if profile_user.is_city_admin %}
+                <article><b>{{ contractors|length }}</b><span>Подрядчиков</span></article>
+            {% else %}
+                <article><b>{{ workers|length }}</b><span>В команде</span></article>
+            {% endif %}
+            <article><b>{{ open_task_count }}</b><span>Открытых задач</span></article>
+            <article><b>{{ report_count }}</b><span>Отчётов</span></article>
+        </section>
+
+        <section class="profile-panel">
+            <h2>Объекты</h2>
+            <ul class="profile-list">
+                {% for project in projects %}
+                    <li>
+                        <a class="profile-row" href="{% url 'projects:detail' project.pk %}">
+                            <span class="profile-row-name">{{ project.name }}</span>
+                            <span class="profile-row-meta">{{ project.address }}</span>
+                            <span class="profile-status" data-status="{{ project.status }}">{{ project.get_status_display }}</span>
+                        </a>
+                    </li>
+                {% empty %}
+                    <li class="profile-empty">Объектов пока нет</li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        {% if profile_user.is_city_admin %}
+            <section class="profile-panel">
+                <h2>Подрядчики</h2>
+                <ul class="profile-list">
+                    {% for company in contractors %}
+                        <li>
+                            <a class="profile-row" href="{% url 'users:profile' %}?user={{ company.pk }}">
+                                <span class="profile-mini" aria-hidden="true">{{ company.display_name|slice:":1"|upper }}</span>
+                                <span class="profile-row-name">{{ company.company|default:company.display_name }}</span>
+                                <span class="profile-row-meta">{{ company.display_name }}</span>
+                            </a>
+                        </li>
+                    {% empty %}
+                        <li class="profile-empty">На объектах пока нет подрядчиков</li>
+                    {% endfor %}
+                </ul>
+            </section>
+            {% if profile_user.pk == request.user.pk %}
+                <section class="profile-panel">
+                    <h2>Поручить подрядчику</h2>
+                    <p class="profile-note">Задача уходит стройкомпании. Рабочих назначает уже прораб.</p>
+                    <form method="post" class="profile-reward">
+                        {% csrf_token %}
+                        {% for field in task_form %}
+                            <label>
+                                <span>{{ field.label }}</span>
+                                {{ field }}
+                                {% for error in field.errors %}
+                                    <span class="profile-field-error">{{ error }}</span>
+                                {% endfor %}
+                            </label>
+                        {% endfor %}
+                        <button type="submit">Назначить</button>
+                    </form>
+                </section>
+            {% endif %}
+        {% else %}
+        <section class="profile-panel">
+            <div class="profile-panel-head">
+                <h2>Команда</h2>
+                {% if profile_user.pk == request.user.pk and profile_user.invitation_code %}
+                    <span class="profile-row-meta">Код для рабочих: {{ profile_user.invitation_code }}</span>
+                {% endif %}
+                {% if profile_user.pk == request.user.pk and profile_user.is_contractor %}
+                    <a href="{% url 'users:team' %}" class="profile-action">Управлять</a>
+                {% endif %}
+            </div>
+            <ul class="profile-list">
+                {% for worker in workers %}
+                    <li>
+                        <a class="profile-row" href="{% url 'users:profile' %}?user={{ worker.pk }}">
+                            <span class="profile-mini" aria-hidden="true">{{ worker.display_name|slice:":1"|upper }}</span>
+                            <span class="profile-row-name">{{ worker.display_name }}</span>
+                            <span class="profile-row-meta">{{ worker.specialization|default:'Рабочий' }}</span>
+                        </a>
+                    </li>
+                {% empty %}
+                    <li class="profile-empty">В команде пока никого</li>
+                {% endfor %}
+            </ul>
+        </section>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends 'base/base_public.html' %}
+
+{% block title %}Регистрация — СТК Щит{% endblock %}
+
+{% block content %}
+<div class="flex justify-center py-16 px-4">
+    <div class="card bg-base-100 w-full max-w-lg shadow-lg border border-base-300">
+        <div class="card-body">
+            <h1 class="card-title justify-center">Регистрация</h1>
+            <p class="text-sm opacity-70 text-center">Компания попадает на модерацию. Рабочий входит по коду своего прораба.</p>
+            <form method="post" class="space-y-3" id="register-form">
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="alert alert-error text-sm">{{ form.non_field_errors }}</div>
+                {% endif %}
+                <fieldset class="space-y-2">
+                    <legend class="label-text mb-1">Кто вы</legend>
+                    <div class="flex flex-wrap gap-4">
+                        {% for radio in form.role %}
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                {{ radio.tag }}
+                                <span>{{ radio.choice_label }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                    {% for error in form.role.errors %}<span class="text-error text-sm">{{ error }}</span>{% endfor %}
+                </fieldset>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label class="form-control w-full">
+                        <span class="label-text mb-1">Фамилия</span>
+                        {{ form.last_name }}
+                        {% for error in form.last_name.errors %}<span class="text-error text-sm">{{ error }}</span>{% endfor %}
+                    </label>
+                    <label class="form-control w-full">
+                        <span class="label-text mb-1">Имя</span>
+                        {{ form.first_name }}
+                        {% for error in form.first_name.errors %}<span class="text-error text-sm">{{ error }}</span>{% endfor %}
+                    </label>
+                </div>
+                <div id="reg-company" class="space-y-3">
+                    <label class="form-control w-full">
+                        <span class="label-text mb-1">Компания</span>
+                        {{ form.company }}
+                        {% for error in form.company.errors %}<span class="text-error text-sm">{{ error }}</span>{% endfor %}
+                    </label>
+                </div>
+                <div id="reg-worker" class="space-y-3" hidden>
+                    <label class="form-control w-full">
+                        <span class="label-text mb-1">Специализация</span>
+                        {{ form.specialization }}
+                    </label>
+                    <label class="form-control w-full">
+                        <span class="label-text mb-1">Код прораба</span>
+                        {{ form.invitation_code }}
+                        {% for error in form.invitation_code.errors %}<span class="text-error text-sm">{{ error }}</span>{% endfor %}
+                    </label>
+                </div>
+                <label class="form-control w-full">
+                    <span class="label-text mb-1">Телефон</span>
+                    {{ form.phone }}
+                </label>
+                <label class="form-control w-full">
+                    <span class="label-text mb-1">Email</span>
+                    {{ form.email }}
+                    {% for error in form.email.errors %}<span class="text-error text-sm">{{ error }}</span>{% endfor %}
+                </label>
+                <label class="form-control w-full">
+                    <span class="label-text mb-1">Логин</span>
+                    {{ form.username }}
+                    {% for error in form.username.errors %}<span class="text-error text-sm">{{ error }}</span>{% endfor %}
+                </label>
+                <label class="form-control w-full">
+                    <span class="label-text mb-1">Пароль</span>
+                    {{ form.password }}
+                    {% for error in form.password.errors %}<span class="text-error text-sm">{{ error }}</span>{% endfor %}
+                </label>
+                <label class="form-control w-full">
+                    <span class="label-text mb-1">Пароль ещё раз</span>
+                    {{ form.password2 }}
+                    {% for error in form.password2.errors %}<span class="text-error text-sm">{{ error }}</span>{% endfor %}
+                </label>
+                <button type="submit" class="btn btn-primary w-full">Зарегистрироваться</button>
+            </form>
+            <p class="text-center text-sm mt-2">
+                Уже есть аккаунт?
+                <a href="{% url 'users:login' %}" class="link link-primary">Войти</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const form = document.getElementById('register-form');
+    const company = document.getElementById('reg-company');
+    const worker = document.getElementById('reg-worker');
+    function sync() {
+        const selected = form.querySelector('input[name="role"]:checked');
+        const isWorker = selected && selected.value === 'WORKER';
+        company.hidden = isWorker;
+        worker.hidden = !isWorker;
+    }
+    form.querySelectorAll('input[name="role"]').forEach(function (input) {
+        input.addEventListener('change', sync);
+    });
+    sync();
+})();
+</script>
+{% endblock %}
